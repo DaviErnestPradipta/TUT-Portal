@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豊橋技術科学大学教務情報システム</title>
+    <link rel="icon" type="image/png" href="../icons/color.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        tut: {
+                            50: '#f0f6ff',
+                            100: '#e0edfe',
+                            500: '#00529b',
+                            600: '#003e78',
+                            700: '#002c56',
+                            800: '#001a35',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between sm:justify-center h-20 sm:h-16 py-2">
+                <div class="flex items-center justify-between w-full sm:w-auto sm:space-x-2">
+                    <a href="#" class="flex items-center gap-2 hover:opacity-80 transition-opacity shrink-0">
+                        <img src="../icons/black.png" alt="Logo" class="w-[50px] h-[50px] sm:w-10 sm:h-10 rounded-xl sm:rounded-lg object-cover shadow-sm shrink-0 block dark:hidden">
+                        <img src="../icons/white.png" alt="Logo" class="w-[50px] h-[50px] sm:w-10 sm:h-10 rounded-xl sm:rounded-lg object-cover shadow-sm shrink-0 hidden dark:block">
+                        <div>
+                            <div class="text-base sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">国立大学法人</div>
+                            <div class="font-bold text-lg sm:text-base tracking-tight text-slate-900 dark:text-white leading-tight">豊橋技術科学大学</div>
+                        </div>
+                    </a>
+                    <div class="hidden sm:block h-10 w-px bg-slate-200 dark:bg-slate-700 shrink-0" aria-hidden="true"></div>
+                    <nav class="hidden sm:flex items-center space-x-2 text-xs md:text-sm font-bold">
+                        <div class="relative group">
+                            <a href="../index.html" class="h-10 px-3 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-200 dark:border-slate-600 flex items-center space-x-1.5 shrink-0">
+                                <i class="ph ph-house text-base"></i>
+                                <span data-translate="top_page">トップ</span>
+                                <i class="ph ph-caret-down text-xs"></i>
+                            </a>
+                            <div class="hidden group-hover:block absolute left-0 top-full pt-1 w-max z-40">
+                                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-1.5 flex flex-col space-y-1 text-xs">
+                                    <button type="button" class="w-full text-left px-3 py-1.5 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/60 rounded-lg font-medium transition-colors border border-amber-200 dark:border-amber-800" data-translate="btn_event">イベント</button>
+                                    <a href="../top/faq/faq.html" class="px-3 py-1.5 bg-slate-50 dark:bg-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg font-medium transition-colors block">FAQ</a>
+                                    <a href="https://kyomu.office.tut.ac.jp/portal/Public/Syllabus/SearchMain.aspx" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-slate-50 dark:bg-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg font-medium transition-colors flex items-center justify-between"><span data-translate="btn_syllabus">シラバス ↗</span></a>
+                                    <a href="https://www.tut.ac.jp/university/course/curriculum.html" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-slate-50 dark:bg-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg font-medium transition-colors flex items-center justify-between"><span data-translate="btn_curriculum">カリキュラム ↗</span></a>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="#" aria-current="page" class="h-10 px-3 bg-tut-600 text-white rounded-lg shadow-sm flex items-center space-x-1.5 shrink-0">
+                            <i class="ph ph-chart-bar text-base"></i>
+                            <span data-translate="grades">成績</span>
+                        </a>
+                        <a href="../messages/messages.html" class="h-10 px-3 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-200 dark:border-slate-600 flex items-center space-x-1.5 shrink-0">
+                            <span class="relative inline-flex items-center justify-center">
+                                <i class="ph ph-envelope text-base"></i>
+                                <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 bg-tut-600 text-white rounded-full text-xs flex items-center justify-center font-bold">3</span>
+                            </span>
+                            <span data-translate="messages">メッセージ</span>
+                        </a>
+                        <a href="#" class="h-10 px-3 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/60 rounded-lg border border-amber-200 dark:border-amber-800 flex items-center space-x-1.5 shrink-0 font-medium">
+                            <i class="ph ph-dots-three-outline text-base"></i>
+                            <span data-translate="others">その他</span>
+                        </a>
+                    </nav>
+                    <div class="hidden sm:block h-12 w-px bg-slate-200 dark:bg-slate-700 shrink-0" aria-hidden="true"></div>
+                    <div class="grid grid-cols-2 gap-1 sm:flex sm:items-center sm:space-x-2 sm:gap-0 shrink-0">
+                        <button id="langToggle" class="p-1 sm:p-2 rounded-md sm:rounded-lg bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors flex items-center justify-center font-bold text-[11px] sm:text-sm w-7 h-7 sm:w-10 sm:h-10 shadow-xs" title="言語切替">
+                            <span id="langLabel">JP</span>
+                        </button>
+                        <button id="themeToggle" class="p-1 sm:p-2 rounded-md sm:rounded-lg bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors shadow-xs flex items-center justify-center w-7 h-7 text-[11px] sm:text-sm sm:w-10 sm:h-10" title="テーマ切り替え">
+                            <i class="ph ph-moon text-base sm:text-lg hidden dark:block"></i>
+                            <i class="ph ph-sun text-base sm:text-lg block dark:hidden"></i>
+                        </button>
+                        <button id="mobileMenuBtn" class="sm:hidden p-1 rounded-md bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors shadow-xs flex items-center justify-center w-7 h-7" title="メニュー">
+                            <i class="ph ph-list text-base"></i>
+                        </button>
+                        <button id="logoutButton" class="p-1 sm:p-2 rounded-md sm:rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/80 transition-colors flex items-center justify-center text-[11px] sm:text-sm w-7 h-7 sm:w-10 sm:h-10 shadow-xs" title="ログアウト">
+                            <i class="ph ph-sign-out text-base sm:text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="mobileUtilityDrawer" class="hidden sm:hidden bg-slate-50 dark:bg-slate-800/95 border-t border-slate-200 dark:border-slate-700 p-2">
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button class="p-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 rounded-lg font-medium border border-amber-200 dark:border-amber-800 text-center" data-translate="btn_event">イベント</button>
+                <a href="../top/faq/faq.html" class="p-1 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-medium border border-slate-200 dark:border-slate-600 text-center">FAQ</a>
+                <a href="https://kyomu.office.tut.ac.jp/portal/Public/Syllabus/SearchMain.aspx" target="_blank" rel="noopener noreferrer" class="p-1 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-medium border border-slate-200 dark:border-slate-600 text-center"><span data-translate="btn_syllabus">シラバス ↗</span></a>
+                <a href="https://www.tut.ac.jp/university/course/curriculum.html" target="_blank" rel="noopener noreferrer" class="p-1 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg font-medium border border-slate-200 dark:border-slate-600 text-center"><span data-translate="btn_curriculum">カリキュラム ↗</span></a>
+            </div>
+        </div>
+    </header>
+    <main class="flex-grow w-full sm:w-fit mx-auto p-2 pb-16 sm:pb-2">
+        <section class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm space-y-2">
+            <div id="gradeStats" class="grid grid-cols- lg:grid-cols-4 gap-2"></div>
+            <div id="gradeTable" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+        </section>
+    </main>
+    <footer class="hidden sm:block mt-auto bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-2 text-xs text-slate-500 text-center">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-bold text-slate-700 dark:text-slate-300">国立大学法人豊橋技術科学大学教務情報システム</p>
+            <p>&copy; Toyohashi University of Technology. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <nav class="print-hidden sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 grid grid-cols-4 shadow-lg">
+        <a href="../index.html" class="flex items-center justify-center py-2 text-slate-600 dark:text-slate-300 hover:text-tut-600 dark:hover:text-cyan-400" aria-label="トップ">
+            <i class="ph ph-house text-2xl"></i>
+        </a>
+        <a href="#" class="flex items-center justify-center py-2 text-tut-600 dark:text-cyan-400" aria-label="成績">
+            <i class="ph ph-chart-bar text-2xl"></i>
+        </a>
+        <a href="../messages/messages.html" class="flex items-center justify-center py-2 text-slate-600 dark:text-slate-300 hover:text-tut-600 dark:hover:text-cyan-400" aria-label="メッセージ">
+            <div class="relative flex items-center justify-center">
+                <i class="ph ph-envelope text-2xl"></i>
+                <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 bg-tut-600 text-white rounded-full text-sm flex items-center justify-center font-bold">3</span>
+            </div>
+        </a>
+        <a href="#" class="flex items-center justify-center py-2 text-amber-700 dark:text-amber-300" aria-label="その他">
+            <i class="ph ph-dots-three-outline text-2xl"></i>
+        </a>
+    </nav>
+    <div id="demoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-fit px-4 py-2 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between">
+                <h3 id="demoModalTitle" class="font-bold text-base text-slate-900 dark:text-white"></h3>
+                <button type="button" id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div id="demoModalBody" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></div>
+        </div>
+    </div>
+    <script src="../script.js"></script>
+    <script src="grades.js"></script>
+</body>
+</html>
