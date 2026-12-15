@@ -46,15 +46,15 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_short_SA        : "土",
         syl_day_short_SU        : "日",
         syl_period_suffix       : "",
-        syl_detail_staff        : "担当教員",
-        syl_detail_schedule     : "曜日・時限",
-        syl_detail_quarter      : "開講期",
+        syl_detail_staff        : "教員",
+        syl_detail_schedule     : "日限",
+        syl_detail_quarter      : "講期",
         syl_detail_credits      : "単位",
         syl_detail_faculty      : "学部・研究科",
         syl_detail_departments  : "課程・専攻",
-        syl_detail_grade        : "対象学年",
+        syl_detail_grade        : "学年",
         syl_detail_credit_range : "履修可能年次",
-        syl_detail_category     : "科目区分",
+        syl_detail_category     : "区分",
         syl_unspecified         : "未設定",
         syl_fac_undergrad       : "学部",
         syl_fac_master          : "修士",
@@ -64,7 +64,7 @@ const SYLLABUS_TRANSLATIONS = {
         syl_req_req_elec        : "選必修",
         syl_lang_ja             : "日本語",
         syl_lang_en             : "英語",
-        syl_lang_bi             : "バイリンガル"
+        syl_lang_bi             : "両語"
     },
 
     EN: {
@@ -125,9 +125,9 @@ const SYLLABUS_TRANSLATIONS = {
         syl_req_required        : "Required",
         syl_req_elective        : "Elective",
         syl_req_req_elec        : "Required Elective",
-        syl_lang_ja             : "Japanese",
-        syl_lang_en             : "English",
-        syl_lang_bi             : "Bilingual"
+        syl_lang_ja             : "JP",
+        syl_lang_en             : "EN",
+        syl_lang_bi             : "Both"
     }
 };
 
