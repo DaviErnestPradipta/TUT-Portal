@@ -6,8 +6,6 @@ const GRADE_LABELS  = ["B1", "B2", "B3", "B4", "M1", "M2", "D1", "D2", "D3"];
 const SYLLABUS_TRANSLATIONS = {
     JP: {
         syl_search_placeholder  : "科目名・科目コード・担当教員で検索",
-        syl_filters             : "詳細フィルタ",
-        syl_reset               : "リセット",
         syl_year                : "開講年度",
         syl_faculty             : "学部・研究科",
         syl_required            : "必選区分",
@@ -16,36 +14,29 @@ const SYLLABUS_TRANSLATIONS = {
         syl_quarter             : "開講期",
         syl_day                 : "曜日",
         syl_period              : "時限",
-        syl_grade               : "対象学年",
-        syl_sort                : "並び替え",
+        syl_grade               : "学年",
         syl_all                 : "すべて",
-        syl_loading             : "データベースを読み込み中",
-        syl_load_error          : "clean.db の読み込みに失敗しました",
-        syl_fallback_hint       : "ローカルファイルとして開いている場合は、clean.db を選択して読み込むこともできます。",
-        syl_select_db           : "clean.db を選択",
-        syl_no_results          : "条件に一致する科目が見つかりませんでした。",
-        syl_results_count       : "{total} 件（{from}〜{to} 件を表示）",
-        syl_results_zero        : "0 件",
-        syl_prev                : "前へ",
-        syl_next                : "次へ",
-        syl_page_info           : "{page} / {pages} ページ",
+        syl_loading             : "データベース読み込み中",
+        syl_load_error          : "データベース読み込みに失敗した",
+        syl_fallback_hint       : "ローカルファイルとして開いている場合、clean.dbを選択して読み込むこともできる",
+        syl_select_db           : "clean.dbを選択",
+        syl_no_results          : "条件に一致する科目が見つからなかった",
         syl_sort_code           : "科目コード",
         syl_sort_title          : "科目名",
-        syl_sort_year           : "開講年度",
-        syl_sort_credits        : "単位数",
+        syl_sort_year           : "年度",
+        syl_sort_credits        : "単位",
         syl_sort_asc            : "昇順",
         syl_sort_desc           : "降順",
-        syl_credits_unit        : "単位",
-        syl_open_official       : "公式シラバスを開く",
+        syl_open_official       : "公式シラバス",
         syl_q_full              : "通年",
         syl_q_none              : "未設定",
-        syl_day_MO              : "月曜",
-        syl_day_TU              : "火曜",
-        syl_day_WE              : "水曜",
-        syl_day_TH              : "木曜",
-        syl_day_FR              : "金曜",
-        syl_day_SA              : "土曜",
-        syl_day_SU              : "日曜",
+        syl_day_MO              : "月曜日",
+        syl_day_TU              : "火曜日",
+        syl_day_WE              : "水曜日",
+        syl_day_TH              : "木曜日",
+        syl_day_FR              : "金曜日",
+        syl_day_SA              : "土曜日",
+        syl_day_SU              : "日曜日",
         syl_day_FOC             : "集中",
         syl_day_short_MO        : "月",
         syl_day_short_TU        : "火",
@@ -54,20 +45,20 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_short_FR        : "金",
         syl_day_short_SA        : "土",
         syl_day_short_SU        : "日",
-        syl_period_suffix       : "限",
+        syl_period_suffix       : "",
         syl_detail_staff        : "担当教員",
         syl_detail_schedule     : "曜日・時限",
         syl_detail_quarter      : "開講期",
-        syl_detail_credits      : "単位数",
+        syl_detail_credits      : "単位",
         syl_detail_faculty      : "学部・研究科",
         syl_detail_departments  : "課程・専攻",
         syl_detail_grade        : "対象学年",
         syl_detail_credit_range : "履修可能年次",
         syl_detail_category     : "科目区分",
-        syl_unspecified         : "—",
-        syl_fac_undergrad       : "工学部",
-        syl_fac_master          : "博士前期課程",
-        syl_fac_doctor          : "博士後期課程",
+        syl_unspecified         : "未設定",
+        syl_fac_undergrad       : "学部",
+        syl_fac_master          : "修士",
+        syl_fac_doctor          : "博士",
         syl_req_required        : "必修",
         syl_req_elective        : "選択",
         syl_req_req_elec        : "選必修",
@@ -78,8 +69,6 @@ const SYLLABUS_TRANSLATIONS = {
 
     EN: {
         syl_search_placeholder  : "Search by course title, code, or instructor",
-        syl_filters             : "Filters",
-        syl_reset               : "Reset",
         syl_year                : "Year",
         syl_faculty             : "Faculty",
         syl_required            : "Requirement",
@@ -88,28 +77,20 @@ const SYLLABUS_TRANSLATIONS = {
         syl_quarter             : "Quarter",
         syl_day                 : "Day",
         syl_period              : "Period",
-        syl_grade               : "Target Grade",
-        syl_sort                : "Sort",
+        syl_grade               : "Grade",
         syl_all                 : "All",
-        syl_loading             : "Loading course database",
-        syl_load_error          : "Failed to load clean.db",
-        syl_fallback_hint       : "If opened directly as a local file, you can manually select clean.db below.",
+        syl_loading             : "Loading database",
+        syl_load_error          : "Failed to load database",
+        syl_fallback_hint       : "If opened directly as a local file, you can manually select clean.db below",
         syl_select_db           : "Select clean.db",
-        syl_no_results          : "No courses matched your search criteria.",
-        syl_results_count       : "{total} courses (showing {from}–{to})",
-        syl_results_zero        : "0 courses",
-        syl_prev                : "Prev",
-        syl_next                : "Next",
-        syl_page_info           : "Page {page} of {pages}",
+        syl_no_results          : "No courses matched your criteria",
         syl_sort_code           : "Course Code",
         syl_sort_title          : "Course Title",
         syl_sort_year           : "Year",
         syl_sort_credits        : "Credits",
         syl_sort_asc            : "Ascending",
         syl_sort_desc           : "Descending",
-        syl_credit_singular     : "credit",
-        syl_credits_unit        : "credits",
-        syl_open_official       : "Open Official Syllabus",
+        syl_open_official       : "Official Syllabus",
         syl_q_full              : "Full Year",
         syl_q_none              : "Unspecified",
         syl_day_MO              : "Monday",
@@ -120,13 +101,13 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_SA              : "Saturday",
         syl_day_SU              : "Sunday",
         syl_day_FOC             : "Intensive",
-        syl_day_short_MO        : "Mon ",
-        syl_day_short_TU        : "Tue ",
-        syl_day_short_WE        : "Wed ",
-        syl_day_short_TH        : "Thu ",
-        syl_day_short_FR        : "Fri ",
-        syl_day_short_SA        : "Sat ",
-        syl_day_short_SU        : "Sun ",
+        syl_day_short_MO        : "MO",
+        syl_day_short_TU        : "TU",
+        syl_day_short_WE        : "WE",
+        syl_day_short_TH        : "TH",
+        syl_day_short_FR        : "FR",
+        syl_day_short_SA        : "SA",
+        syl_day_short_SU        : "SU",
         syl_period_suffix       : "",
         syl_detail_staff        : "Instructor",
         syl_detail_schedule     : "Schedule",
@@ -134,16 +115,16 @@ const SYLLABUS_TRANSLATIONS = {
         syl_detail_credits      : "Credits",
         syl_detail_faculty      : "Faculty",
         syl_detail_departments  : "Departments",
-        syl_detail_grade        : "Target Grade",
-        syl_detail_credit_range : "Eligible Year",
+        syl_detail_grade        : "Grade",
+        syl_detail_credit_range : "Year",
         syl_detail_category     : "Category",
-        syl_unspecified         : "—",
-        syl_fac_undergrad       : "Undergraduate (Engineering)",
-        syl_fac_master          : "Master's Program",
-        syl_fac_doctor          : "Doctoral Program",
+        syl_unspecified         : "Unspecified",
+        syl_fac_undergrad       : "Undergraduate",
+        syl_fac_master          : "Master",
+        syl_fac_doctor          : "Doctoral",
         syl_req_required        : "Required",
         syl_req_elective        : "Elective",
-        syl_req_req_elec        : "Req. Elective",
+        syl_req_req_elec        : "Required Elective",
         syl_lang_ja             : "Japanese",
         syl_lang_en             : "English",
         syl_lang_bi             : "Bilingual"
@@ -265,13 +246,7 @@ function formatSchedule(dayPeriodRaw) {
 function formatCredits(credits) {
     if (credits == null) return t("syl_unspecified");
     const num = Number.isInteger(credits) ? String(credits) : String(credits);
-
-    if (currentLang === "EN") {
-        const unit = credits === 1 ? t("syl_credit_singular") : t("syl_credits_unit");
-        return `${num} ${unit}`;
-    }
-
-    return `${num}${t("syl_credits_unit")}`;
+    return `${num}`;
 }
 
 function formatStaff(course) {
@@ -394,12 +369,7 @@ function refreshFilterDropdowns(preserveSelection = true) {
     );
 
     document.getElementById("searchInput").placeholder = t("syl_search_placeholder");
-
-    const resetBtn = document.getElementById("resetFiltersBtn");
-    resetBtn.title = t("syl_reset");
-
-    resetBtn.setAttribute   ("aria-label", t("syl_reset"));
-    updateSortDirButton     ();
+    updateSortDirButton();
 }
 
 function updateSortDirButton() {

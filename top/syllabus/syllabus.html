@@ -131,7 +131,7 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <label class="flex flex-col gap-1">
-                    <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_year">開講年度</span>
+                    <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_year">年度</span>
                     <select id="filterYear" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
                 </label>
                 <label class="flex flex-col gap-1">
@@ -165,21 +165,21 @@
                     <select id="filterPeriod" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
                 </label>
                 <label class="flex flex-col gap-1">
-                    <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_grade">対象学年</span>
+                    <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_grade">学年</span>
                     <select id="filterGrade" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
                 </label>
             </div>
             <div id="paginationTop" class="hidden flex items-center justify-center gap-1 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs"></div>
             <div id="statusBanner" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 <i class="ph ph-spinner-gap animate-spin text-2xl text-tut-600 dark:text-cyan-400"></i>
-                <p class="mt-2 font-medium" data-translate="syl_loading">データベースを読み込み中</p>
+                <p class="mt-2 font-medium" data-translate="syl_loading">データベース読み込み中</p>
             </div>
             <div id="dbFallbackPicker" class="hidden py-6 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-center space-y-2 text-xs">
                 <p id="dbErrorText" class="text-red-600 dark:text-red-400 font-semibold"></p>
-                <p class="text-slate-500 dark:text-slate-400" data-translate="syl_fallback_hint">ローカルファイルとして開いている場合は、clean.db を選択して読み込むこともできます。</p>
+                <p class="text-slate-500 dark:text-slate-400" data-translate="syl_fallback_hint">ローカルファイルとして開いている場合、clean.dbを選択して読み込むこともできる</p>
                 <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tut-600 hover:bg-tut-700 text-white font-semibold cursor-pointer transition">
                     <i class="ph ph-database text-base"></i>
-                    <span data-translate="syl_select_db">clean.db を選択</span>
+                    <span data-translate="syl_select_db">clean.dbを選択</span>
                     <input id="dbFileInput" type="file" accept=".db,.sqlite,.sqlite3" class="hidden">
                 </label>
             </div>
@@ -238,7 +238,7 @@
                 <a id="courseModalUrl" href="#" target="_blank" rel="noopener noreferrer"
                    class="px-3 py-1.5 bg-tut-600 hover:bg-tut-700 text-white rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1.5">
                     <i class="ph ph-arrow-square-out text-sm"></i>
-                    <span data-translate="syl_open_official">公式シラバスを開く</span>
+                    <span data-translate="syl_open_official">公式シラバス</span>
                 </a>
             </div>
         </div>
