@@ -205,7 +205,7 @@ def clean_staff(staff_ja, staff_en):
     en_list     = [_format_staff_name(p, is_ja = False) for p in en_parts]
 
     if len(ja_list) > 1: ja_list = ["複数名"]
-    if len(en_list) > 1: en_list = ["Various"]
+    if len(en_list) > 1 or any(re.search(r"kyou?mu", p, re.I) for p in en_list): en_list = ["Various"]
 
     return json.dumps(ja_list, ensure_ascii = False), json.dumps(en_list, ensure_ascii = False)
 

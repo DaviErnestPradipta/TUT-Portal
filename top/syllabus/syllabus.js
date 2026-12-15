@@ -66,7 +66,19 @@ const SYLLABUS_TRANSLATIONS = {
         syl_req_req_elec        : "選必修",
         syl_lang_ja             : "日本語",
         syl_lang_en             : "英語",
-        syl_lang_bi             : "両語"
+        syl_lang_bi             : "両語",
+        syl_dept_me_u           : "機械課程",
+        syl_dept_me_g           : "機械専攻",
+        syl_dept_ee_u           : "電気課程",
+        syl_dept_ee_g           : "電気専攻",
+        syl_dept_cs_u           : "情報課程",
+        syl_dept_cs_g           : "情報専攻",
+        syl_dept_ac_u           : "化学課程",
+        syl_dept_ac_g           : "化学専攻",
+        syl_dept_ace_u          : "建築課程",
+        syl_dept_ace_g          : "建築専攻",
+        syl_dept_els_g          : "環境専攻",
+        syl_dept_aft            : "先端融合"
     },
 
     EN: {
@@ -127,7 +139,19 @@ const SYLLABUS_TRANSLATIONS = {
         syl_req_req_elec        : "Required Elective",
         syl_lang_ja             : "JP",
         syl_lang_en             : "EN",
-        syl_lang_bi             : "Both"
+        syl_lang_bi             : "EN/JP",
+        syl_dept_me_u           : "UG Mechanics",
+        syl_dept_me_g           : "GR Mechanics",
+        syl_dept_ee_u           : "UG Electrics",
+        syl_dept_ee_g           : "GR Electrics",
+        syl_dept_cs_u           : "UG Computer Science",
+        syl_dept_cs_g           : "GR Computer Science",
+        syl_dept_ac_u           : "UG Chemistry",
+        syl_dept_ac_g           : "GR Chemistry",
+        syl_dept_ace_u          : "UG Architecture",
+        syl_dept_ace_g          : "GR Architecture",
+        syl_dept_els_g          : "GR Life Science",
+        syl_dept_aft            : "KOSEN Collaborative"
     }
 };
 
@@ -151,10 +175,25 @@ const LANGUAGE_MAP = {
     "バイリンガル": "syl_lang_bi"
 };
 
+const DEPARTMENT_MAP = {
+    "機械工学課程": "syl_dept_me_u",
+    "機械工学専攻": "syl_dept_me_g",
+    "電気・電子情報工学課程": "syl_dept_ee_u",
+    "電気・電子情報工学専攻": "syl_dept_ee_g",
+    "情報・知能工学課程": "syl_dept_cs_u",
+    "情報・知能工学専攻": "syl_dept_cs_g",
+    "応用化学・生命工学課程": "syl_dept_ac_u",
+    "応用化学・生命工学専攻": "syl_dept_ac_g",
+    "建築・都市システム学課程": "syl_dept_ace_u",
+    "建築・都市システム学専攻": "syl_dept_ace_g",
+    "環境・生命工学専攻": "syl_dept_els_g",
+    "先端融合テクノロジー連携教育プログラム": "syl_dept_aft"
+};
+
 const CARD_CHIP_CLS         = "px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
 const CARD_UNHELPFUL_VALUES = new Set(["未設定", "Unspecified", "複数名", "Various", "未定", "To Be Assigned"]);
 const CUSTOM_SELECT_IDS     = ["sortSelect", "filterYear", "filterQuarter", "filterDay", "filterPeriod", "filterFaculty", "filterDepartment", "filterGrade", "filterRequired", "filterLanguage"];
-const customSelects     = new Map();
+const customSelects         = new Map();
 
 let db              = null;
 let sqlModule       = null;
@@ -208,6 +247,11 @@ function labelRequired(val) {
 
 function labelLanguage(val) {
     const key = LANGUAGE_MAP[val];
+    return key ? t(key) : (val || t("syl_unspecified"));
+}
+
+function labelDepartment(val) {
+    const key = DEPARTMENT_MAP[val];
     return key ? t(key) : (val || t("syl_unspecified"));
 }
 
@@ -415,7 +459,7 @@ function initCustomSelect(selectEl) {
 
     const menu = document.createElement("div");
     menu.setAttribute("role", "listbox");
-    menu.className = "hidden no-scrollbar absolute left-0 top-full mt-1 z-40 min-w-full w-max max-w-[min(22rem,calc(100vw-2rem))] max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg p-1 text-xs space-y-0.5";
+    menu.className = "hidden no-scrollbar absolute left-0 top-full mt-1 z-40 min-w-full w-max max-w-[min(28rem,calc(100vw-2rem))] max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg p-1 text-xs space-y-0.5";
 
     wrap.append(btn, menu);
 
@@ -424,15 +468,19 @@ function initCustomSelect(selectEl) {
         closeAllCustomSelects();
 
         if (!isOpen) {
-            menu.classList.remove("hidden", "right-0");
-            menu.classList.add("left-0");
+            menu.classList.remove   ("hidden", "right-0");
+            menu.classList.add      ("left-0");
+
             const rect = menu.getBoundingClientRect();
+
             if (rect.right > window.innerWidth - 8) {
-                menu.classList.remove("left-0");
-                menu.classList.add("right-0");
+                menu.classList.remove   ("left-0");
+                menu.classList.add      ("right-0");
             }
+
             btn.setAttribute("aria-expanded", "true");
             caret.classList.add("rotate-180");
+
             const active = menu.querySelector('[aria-selected="true"]');
             if (active) active.scrollIntoView({block: "nearest"});
         }
@@ -525,9 +573,13 @@ function refreshFilterDropdowns(preserveSelection = true) {
         preserveSelection ? langEl.value : ""
     );
 
+    const deptOpts = filterOptions.departments
+        .map    (d      => ({value: d, label: labelDepartment(d)}))
+        .sort   ((a, b) => a.label.localeCompare(b.label, currentLang === "EN" ? "en" : "ja"));
+
     populateSelect(
         deptEl,
-        [allOpt, ...filterOptions.departments.map(d => ({value: d, label: d}))],
+        [allOpt, ...deptOpts],
         preserveSelection ? deptEl.value : ""
     );
 
@@ -833,7 +885,7 @@ function openCourseModal(course) {
     const categories    = [course.level_0, course.level_1, course.level_2, course.level_3, course.level_4].filter(Boolean);
 
     const departmentsHtml = departments.length
-        ? `<div class="space-y-0.5">${departments.map(d => `<div>${esc(d)}</div>`).join("")}</div>`
+        ? `<div class="space-y-0.5">${departments.map(d => `<div>${esc(labelDepartment(d))}</div>`).join("")}</div>`
         : esc(t("syl_unspecified"));
 
     const categoriesHtml = categories.length
