@@ -1,11 +1,11 @@
-const DB_PATH = "database/clean.db";
+const DB_PATH       = "database/clean.db";
 const SQL_WASM_BASE = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
-const PAGE_SIZE = 30;
-const GRADE_LABELS = ["B1", "B2", "B3", "B4", "M1", "M2", "D1", "D2", "D3"];
+const PAGE_SIZE     = 30;
+const GRADE_LABELS  = ["B1", "B2", "B3", "B4", "M1", "M2", "D1", "D2", "D3"];
 
 const SYLLABUS_TRANSLATIONS = {
     JP: {
-        syl_search_placeholder  : "科目名・科目コード・担当教員で検索...",
+        syl_search_placeholder  : "科目名・科目コード・担当教員で検索",
         syl_filters             : "詳細フィルタ",
         syl_reset               : "リセット",
         syl_year                : "開講年度",
@@ -19,7 +19,7 @@ const SYLLABUS_TRANSLATIONS = {
         syl_grade               : "対象学年",
         syl_sort                : "並び替え",
         syl_all                 : "すべて",
-        syl_loading             : "データベースを読み込み中...",
+        syl_loading             : "データベースを読み込み中",
         syl_load_error          : "clean.db の読み込みに失敗しました",
         syl_fallback_hint       : "ローカルファイルとして開いている場合は、clean.db を選択して読み込むこともできます。",
         syl_select_db           : "clean.db を選択",
@@ -77,7 +77,7 @@ const SYLLABUS_TRANSLATIONS = {
     },
 
     EN: {
-        syl_search_placeholder  : "Search by course title, code, or instructor...",
+        syl_search_placeholder  : "Search by course title, code, or instructor",
         syl_filters             : "Filters",
         syl_reset               : "Reset",
         syl_year                : "Year",
@@ -91,7 +91,7 @@ const SYLLABUS_TRANSLATIONS = {
         syl_grade               : "Target Grade",
         syl_sort                : "Sort",
         syl_all                 : "All",
-        syl_loading             : "Loading course database...",
+        syl_loading             : "Loading course database",
         syl_load_error          : "Failed to load clean.db",
         syl_fallback_hint       : "If opened directly as a local file, you can manually select clean.db below.",
         syl_select_db           : "Select clean.db",
@@ -170,46 +170,44 @@ const LANGUAGE_MAP = {
     "バイリンガル": {key: "syl_lang_bi", cls: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-200 dark:border-violet-800"}
 };
 
-let db = null;
-let sqlModule = null;
-let currentPage = 1;
-let totalPages = 1;
-let sortDir = "ASC";
-let lastCourses = [];
-let activeCourse = null;
-let filterOptions = {years: [], faculties: [], requiredTypes: [], languages: [], departments: []};
-let searchTimer = null;
+let db              = null;
+let sqlModule       = null;
+let currentPage     = 1;
+let totalPages      = 1;
+let sortDir         = "ASC";
+let lastCourses     = [];
+let activeCourse    = null;
+let filterOptions   = {years: [], faculties: [], requiredTypes: [], languages: [], departments: []};
+let searchTimer     = null;
 
 function parseJsonArray(raw) {
     if (!raw) return [];
+
     try {
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return [];
-    }
+    } catch {return []}
 }
 
 function queryAll(sql, params = []) {
     const stmt = db.prepare(sql);
     const rows = [];
+
     try {
         stmt.bind(params);
         while (stmt.step()) rows.push(stmt.getAsObject());
-    } finally {
-        stmt.free();
-    }
+    } finally {stmt.free()}
+
     return rows;
 }
 
 function queryScalar(sql, params = []) {
     const stmt = db.prepare(sql);
+
     try {
         stmt.bind(params);
         return stmt.step() ? stmt.get()[0] : 0;
-    } finally {
-        stmt.free();
-    }
+    } finally {stmt.free()}
 }
 
 function labelFaculty(val) {
@@ -228,25 +226,31 @@ function labelLanguage(val) {
 }
 
 function formatQuarter(start, end) {
-    if (start == null && end == null) return t("syl_unspecified");
-    if (start === 1 && end === 4) return t("syl_q_full");
-    if (start === end) return `Q${start}`;
+    if (start ==    null    && end ==   null)   return t("syl_unspecified");
+    if (start ===   1       && end ===  4)      return t("syl_q_full");
+    if (start ===   end)                        return `Q${start}`;
+
     return `Q${start}–Q${end}`;
 }
 
 function formatGradeRange(start, end) {
     if (start == null && end == null) return t("syl_unspecified");
-    const s = GRADE_LABELS[start - 1];
-    const e = GRADE_LABELS[end - 1];
-    if (!s && !e) return t("syl_unspecified");
-    if (!e || s === e) return s || e;
+
+    const s = GRADE_LABELS[start    - 1];
+    const e = GRADE_LABELS[end      - 1];
+
+    if (!s && !e)       return t("syl_unspecified");
+    if (!e || s === e)  return s || e;
+
     return `${s}–${e}`;
 }
 
 function formatSlot(slot) {
     if (slot === "FOC") return t("syl_day_FOC");
+
     const m = /^([A-Z]{2})(\d+)$/.exec(slot);
     if (!m) return slot;
+
     const dayStr = t(`syl_day_short_${m[1]}`);
     return `${dayStr}${m[2]}${t("syl_period_suffix")}`;
 }
@@ -254,60 +258,60 @@ function formatSlot(slot) {
 function formatSchedule(dayPeriodRaw) {
     const slots = parseJsonArray(dayPeriodRaw);
     if (!slots.length) return t("syl_unspecified");
+
     return slots.map(formatSlot).join(", ");
 }
 
 function formatCredits(credits) {
     if (credits == null) return t("syl_unspecified");
     const num = Number.isInteger(credits) ? String(credits) : String(credits);
+
     if (currentLang === "EN") {
         const unit = credits === 1 ? t("syl_credit_singular") : t("syl_credits_unit");
         return `${num} ${unit}`;
     }
+
     return `${num}${t("syl_credits_unit")}`;
 }
 
 function formatStaff(course) {
-    const list = parseJsonArray(currentLang === "EN" ? course.staff_en : course.staff_ja);
-    const fallback = parseJsonArray(currentLang === "EN" ? course.staff_ja : course.staff_en);
-    const items = list.length ? list : fallback;
+    const list      = parseJsonArray(currentLang === "EN" ? course.staff_en : course.staff_ja);
+    const fallback  = parseJsonArray(currentLang === "EN" ? course.staff_ja : course.staff_en);
+    const items     = list.length ? list : fallback;
+
     return items.length ? items.join(", ") : t("syl_unspecified");
 }
 
 function getCourseTitles(course) {
     const ja = course.title_ja || "";
     const en = course.title_en || "";
-    if (currentLang === "EN") {
-        return {primary: en || ja, secondary: (en && ja && en !== ja) ? ja : ""};
-    }
-    return {primary: ja || en, secondary: (ja && en && ja !== en) ? en : ""};
+
+    if (currentLang === "EN") return    {primary: en || ja, secondary: (en && ja && en !== ja) ? ja : ""};
+    return                              {primary: ja || en, secondary: (ja && en && ja !== en) ? en : ""};
 }
 
 function populateSelect(el, items, currentValue) {
-    const html = items.map(item => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join("");
-    el.innerHTML = html;
-    if (items.some(item => item.value === currentValue)) {
-        el.value = currentValue;
-    } else if (items.length) {
-        el.value = items[0].value;
-    }
+    const html      = items.map(item => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join("");
+    el.innerHTML    = html;
+
+    if      (items.some(item => item.value === currentValue))   el.value = currentValue;
+    else if (items.length)                                      el.value = items[0].value;
 }
 
 function refreshFilterDropdowns(preserveSelection = true) {
-    const yearEl = document.getElementById("filterYear");
-    const facEl = document.getElementById("filterFaculty");
-    const reqEl = document.getElementById("filterRequired");
-    const langEl = document.getElementById("filterLanguage");
-    const deptEl = document.getElementById("filterDepartment");
-    const qEl = document.getElementById("filterQuarter");
-    const dayEl = document.getElementById("filterDay");
-    const perEl = document.getElementById("filterPeriod");
-    const gradeEl = document.getElementById("filterGrade");
-    const sortEl = document.getElementById("sortSelect");
+    const yearEl        = document.getElementById("filterYear");
+    const facEl         = document.getElementById("filterFaculty");
+    const reqEl         = document.getElementById("filterRequired");
+    const langEl        = document.getElementById("filterLanguage");
+    const deptEl        = document.getElementById("filterDepartment");
+    const qEl           = document.getElementById("filterQuarter");
+    const dayEl         = document.getElementById("filterDay");
+    const perEl         = document.getElementById("filterPeriod");
+    const gradeEl       = document.getElementById("filterGrade");
+    const sortEl        = document.getElementById("sortSelect");
+    const allOpt        = {value: "", label: t("syl_all")};
+    const defaultYear   = filterOptions.years.includes(2026) ? "2026" : "";
 
-    const allOpt = {value: "", label: t("syl_all")};
-
-    const defaultYear = filterOptions.years.includes(2026) ? "2026" : "";
     populateSelect(
         yearEl,
         [allOpt, ...filterOptions.years.map(y => ({value: String(y), label: String(y)}))],
@@ -342,10 +346,10 @@ function refreshFilterDropdowns(preserveSelection = true) {
         qEl,
         [
             allOpt,
-            {value: "1", label: "Q1"},
-            {value: "2", label: "Q2"},
-            {value: "3", label: "Q3"},
-            {value: "4", label: "Q4"},
+            {value: "1",    label: "Q1"},
+            {value: "2",    label: "Q2"},
+            {value: "3",    label: "Q3"},
+            {value: "4",    label: "Q4"},
             {value: "full", label: t("syl_q_full")},
             {value: "none", label: t("syl_q_none")}
         ],
@@ -356,88 +360,81 @@ function refreshFilterDropdowns(preserveSelection = true) {
         dayEl,
         [
             allOpt,
-            {value: "MO", label: t("syl_day_MO")},
-            {value: "TU", label: t("syl_day_TU")},
-            {value: "WE", label: t("syl_day_WE")},
-            {value: "TH", label: t("syl_day_TH")},
-            {value: "FR", label: t("syl_day_FR")},
-            {value: "FOC", label: t("syl_day_FOC")}
+            {value: "MO",   label: t("syl_day_MO")},
+            {value: "TU",   label: t("syl_day_TU")},
+            {value: "WE",   label: t("syl_day_WE")},
+            {value: "TH",   label: t("syl_day_TH")},
+            {value: "FR",   label: t("syl_day_FR")},
+            {value: "FOC",  label: t("syl_day_FOC")}
         ],
         preserveSelection ? dayEl.value : ""
     );
 
     populateSelect(
         perEl,
-        [
-            allOpt,
-            ...[1, 2, 3, 4, 5, 6].map(p => ({value: String(p), label: `${p}${t("syl_period_suffix")}`}))
-        ],
+        [allOpt, ...[1, 2, 3, 4, 5, 6].map(p => ({value: String(p), label: `${p}${t("syl_period_suffix")}`}))],
         preserveSelection ? perEl.value : ""
     );
 
     populateSelect(
         gradeEl,
-        [
-            allOpt,
-            ...GRADE_LABELS.map((g, idx) => ({value: String(idx + 1), label: g}))
-        ],
+        [allOpt, ...GRADE_LABELS.map((g, idx) => ({value: String(idx + 1), label: g}))],
         preserveSelection ? gradeEl.value : ""
     );
 
     populateSelect(
         sortEl,
         [
-            {value: "code", label: t("syl_sort_code")},
-            {value: "title", label: t("syl_sort_title")},
-            {value: "year", label: t("syl_sort_year")},
-            {value: "credits", label: t("syl_sort_credits")}
+            {value: "code",     label: t("syl_sort_code")},
+            {value: "title",    label: t("syl_sort_title")},
+            {value: "year",     label: t("syl_sort_year")},
+            {value: "credits",  label: t("syl_sort_credits")}
         ],
         preserveSelection ? sortEl.value : "code"
     );
 
     document.getElementById("searchInput").placeholder = t("syl_search_placeholder");
+
     const resetBtn = document.getElementById("resetFiltersBtn");
     resetBtn.title = t("syl_reset");
-    resetBtn.setAttribute("aria-label", t("syl_reset"));
-    updateSortDirButton();
+
+    resetBtn.setAttribute   ("aria-label", t("syl_reset"));
+    updateSortDirButton     ();
 }
 
 function updateSortDirButton() {
-    const btn = document.getElementById("sortDirBtn");
-    const label = sortDir === "ASC" ? t("syl_sort_asc") : t("syl_sort_desc");
-    btn.textContent = sortDir === "ASC" ? "▲" : "▼";
-    btn.title = label;
+    const btn       = document.getElementById("sortDirBtn");
+    const label     = sortDir === "ASC" ? t("syl_sort_asc") : t("syl_sort_desc");
+    btn.textContent = sortDir === "ASC" ? "▲"               : "▼";
+    btn.title       = label;
+
     btn.setAttribute("aria-label", label);
 }
 
 function loadFilterMetadata() {
-    filterOptions.years = queryAll("SELECT DISTINCT course_year FROM courses WHERE course_year IS NOT NULL ORDER BY course_year DESC")
-        .map(r => r.course_year);
-    filterOptions.faculties = queryAll("SELECT DISTINCT faculty FROM courses WHERE faculty != '' ORDER BY faculty")
-        .map(r => r.faculty);
-    filterOptions.requiredTypes = queryAll("SELECT DISTINCT required_type FROM courses WHERE required_type != '' ORDER BY required_type")
-        .map(r => r.required_type);
-    filterOptions.languages = queryAll("SELECT DISTINCT language FROM courses WHERE language != '' ORDER BY language")
-        .map(r => r.language);
+    filterOptions.years         = queryAll("SELECT DISTINCT course_year FROM courses WHERE course_year IS NOT NULL ORDER BY course_year DESC")  .map(r => r.course_year);
+    filterOptions.faculties     = queryAll("SELECT DISTINCT faculty FROM courses WHERE faculty != '' ORDER BY faculty")                         .map(r => r.faculty);
+    filterOptions.requiredTypes = queryAll("SELECT DISTINCT required_type FROM courses WHERE required_type != '' ORDER BY required_type")       .map(r => r.required_type);
+    filterOptions.languages     = queryAll("SELECT DISTINCT language FROM courses WHERE language != '' ORDER BY language")                      .map(r => r.language);
 
     const deptSet = new Set();
-    queryAll("SELECT DISTINCT departments FROM courses WHERE departments != ''").forEach(r => {
-        parseJsonArray(r.departments).forEach(d => deptSet.add(d));
-    });
+    queryAll("SELECT DISTINCT departments FROM courses WHERE departments != ''").forEach(r => {parseJsonArray(r.departments).forEach(d => deptSet.add(d))});
     filterOptions.departments = [...deptSet].sort((a, b) => a.localeCompare(b, "ja"));
 
     refreshFilterDropdowns(false);
 }
 
 function buildWhereClause() {
-    const where = [];
-    const params = [];
+    const where     = [];
+    const params    = [];
+    const rawQuery  = document.getElementById("searchInput").value.trim();
 
-    const rawQuery = document.getElementById("searchInput").value.trim();
     if (rawQuery) {
         const terms = rawQuery.split(/\s+/).filter(Boolean);
+
         terms.forEach(term => {
             const like = `%${term.toLowerCase()}%`;
+
             where.push(`(
                 LOWER(title_ja) LIKE ? OR
                 LOWER(title_en) LIKE ? OR
@@ -447,126 +444,127 @@ function buildWhereClause() {
                 LOWER(departments) LIKE ? OR
                 LOWER(level_0) LIKE ?
             )`);
+
             params.push(like, like, like, like, like, like, like);
         });
     }
 
     const year = document.getElementById("filterYear").value;
+
     if (year) {
-        where.push("course_year = ?");
-        params.push(Number(year));
+        where   .push("course_year = ?");
+        params  .push(Number(year));
     }
 
     const faculty = document.getElementById("filterFaculty").value;
+
     if (faculty) {
-        where.push("faculty = ?");
-        params.push(faculty);
+        where   .push("faculty = ?");
+        params  .push(faculty);
     }
 
     const required = document.getElementById("filterRequired").value;
+
     if (required) {
-        where.push("required_type = ?");
-        params.push(required);
+        where   .push("required_type = ?");
+        params  .push(required);
     }
 
     const language = document.getElementById("filterLanguage").value;
+
     if (language) {
-        where.push("language = ?");
-        params.push(language);
+        where   .push("language = ?");
+        params  .push(language);
     }
 
     const department = document.getElementById("filterDepartment").value;
+
     if (department) {
-        where.push("departments LIKE ?");
-        params.push(`%"${department}"%`);
+        where   .push("departments LIKE ?");
+        params  .push(`%"${department}"%`);
     }
 
     const quarter = document.getElementById("filterQuarter").value;
-    if (quarter === "full") {
-        where.push("quarter_start = 1 AND quarter_end = 4");
-    } else if (quarter === "none") {
-        where.push("quarter_start IS NULL");
-    } else if (quarter) {
+
+    if      (quarter === "full") where.push("quarter_start = 1 AND quarter_end = 4");
+    else if (quarter === "none") where.push("quarter_start IS NULL");
+    else if (quarter) {
         const qNum = Number(quarter);
-        where.push("quarter_start <= ? AND quarter_end >= ?");
-        params.push(qNum, qNum);
+
+        where   .push("quarter_start <= ? AND quarter_end >= ?");
+        params  .push(qNum, qNum);
     }
 
-    const day = document.getElementById("filterDay").value;
-    const period = document.getElementById("filterPeriod").value;
-    if (day === "FOC") {
-        where.push(`day_period LIKE '%"FOC"%'`);
-    } else if (day && period) {
-        where.push("day_period LIKE ?");
-        params.push(`%"${day}${period}"%`);
+    const day       = document.getElementById("filterDay")      .value;
+    const period    = document.getElementById("filterPeriod")   .value;
+
+    if (day === "FOC") where.push(`day_period LIKE '%"FOC"%'`);
+    else if (day && period) {
+        where   .push("day_period LIKE ?");
+        params  .push(`%"${day}${period}"%`);
     } else if (day) {
-        where.push("day_period LIKE ?");
-        params.push(`%"${day}%`);
+        where   .push("day_period LIKE ?");
+        params  .push(`%"${day}%`);
     } else if (period) {
-        where.push("day_period LIKE ?");
-        params.push(`%${period}"%`);
+        where   .push("day_period LIKE ?");
+        params  .push(`%${period}"%`);
     }
 
     const grade = document.getElementById("filterGrade").value;
+
     if (grade) {
         const gNum = Number(grade);
-        where.push("year_start <= ? AND year_end >= ?");
-        params.push(gNum, gNum);
+
+        where   .push("year_start <= ? AND year_end >= ?");
+        params  .push(gNum, gNum);
     }
 
-    return {
-        clause: where.length ? `WHERE ${where.join(" AND ")}` : "",
-        params
-    };
+    return {clause: where.length ? `WHERE ${where.join(" AND ")}` : "", params};
 }
 
 function getOrderByClause() {
-    const sort = document.getElementById("sortSelect").value;
-    const dir = sortDir === "DESC" ? "DESC" : "ASC";
-    if (sort === "title") {
-        return currentLang === "EN"
-            ? `ORDER BY COALESCE(NULLIF(title_en, ''), title_ja) ${dir}, course_year DESC`
-            : `ORDER BY COALESCE(NULLIF(title_ja, ''), title_en) ${dir}, course_year DESC`;
-    }
-    if (sort === "year") {
-        return `ORDER BY course_year ${dir}, course_code ASC`;
-    }
-    if (sort === "credits") {
-        return `ORDER BY credits ${dir}, course_code ASC`;
-    }
+    const sort  = document.getElementById("sortSelect").value;
+    const dir   = sortDir === "DESC" ? "DESC" : "ASC";
+
+    if (sort === "title") return currentLang === "EN"
+        ? `ORDER BY COALESCE(NULLIF(title_en, ''), title_ja) ${dir}, course_year DESC`
+        : `ORDER BY COALESCE(NULLIF(title_ja, ''), title_en) ${dir}, course_year DESC`;
+
+    if (sort === "year")    return `ORDER BY course_year ${dir}, course_code ASC`;
+    if (sort === "credits") return `ORDER BY credits ${dir}, course_code ASC`;
+
     return `ORDER BY course_code ${dir}, course_year DESC`;
 }
 
 function runSearch(resetPage = true) {
-    if (!db) return;
-    if (resetPage) currentPage = 1;
+    if (!db)        return;
+    if (resetPage)  currentPage = 1;
 
     const searchVal = document.getElementById("searchInput").value;
     document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchVal);
 
-    const {clause, params} = buildWhereClause();
-    const total = queryScalar(`SELECT COUNT(*) FROM courses ${clause}`, params);
-    totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const {clause, params}  = buildWhereClause();
+    const total             = queryScalar(`SELECT COUNT(*) FROM courses ${clause}`, params);
+    totalPages              = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
     if (currentPage > totalPages) currentPage = totalPages;
 
-    const offset = (currentPage - 1) * PAGE_SIZE;
-    const orderBy = getOrderByClause();
-    lastCourses = queryAll(
-        `SELECT * FROM courses ${clause} ${orderBy} LIMIT ? OFFSET ?`,
-        [...params, PAGE_SIZE, offset]
-    );
+    const offset    = (currentPage - 1) * PAGE_SIZE;
+    const orderBy   = getOrderByClause();
+    lastCourses     = queryAll(`SELECT * FROM courses ${clause} ${orderBy} LIMIT ? OFFSET ?`, [...params, PAGE_SIZE, offset]);
 
     renderResults(total, totalPages);
 }
 
 function renderCourseCard(course, idx) {
     const {primary, secondary} = getCourseTitles(course);
-    const reqInfo = REQUIRED_MAP[course.required_type];
-    const langInfo = LANGUAGE_MAP[course.language];
-    const staff = formatStaff(course);
-    const schedule = formatSchedule(course.day_period);
-    const quarter = formatQuarter(course.quarter_start, course.quarter_end);
-    const grade = formatGradeRange(course.year_start, course.year_end);
+
+    const reqInfo   = REQUIRED_MAP      [course.required_type];
+    const langInfo  = LANGUAGE_MAP      [course.language];
+    const staff     = formatStaff       (course);
+    const schedule  = formatSchedule    (course.day_period);
+    const quarter   = formatQuarter     (course.quarter_start,  course.quarter_end);
+    const grade     = formatGradeRange  (course.year_start,     course.year_end);
 
     return `
         <button type="button" data-course-idx="${idx}"
@@ -605,12 +603,10 @@ function renderCourseCard(course, idx) {
 }
 
 function renderPaginationHTML(pages) {
-    const isFirst = currentPage <= 1;
-    const isLast = currentPage >= pages;
-    const btnCls = "h-8 min-w-8 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-bold flex items-center justify-center transition";
-    const pageTitle = t("syl_page_info")
-        .replace("{page}", String(currentPage))
-        .replace("{pages}", String(pages));
+    const isFirst   = currentPage <= 1;
+    const isLast    = currentPage >= pages;
+    const btnCls    = "h-8 min-w-8 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-bold flex items-center justify-center transition";
+    const pageTitle = t("syl_page_info").replace("{page}", String(currentPage)).replace("{pages}", String(pages));
 
     return `
         <button type="button" data-page-action="first" ${isFirst ? "disabled" : ""} class="${btnCls}" aria-label="First page">◀◀</button>
@@ -622,40 +618,43 @@ function renderPaginationHTML(pages) {
 }
 
 function renderResults(total, pages) {
-    const container = document.getElementById("resultsContainer");
-    const statusBanner = document.getElementById("statusBanner");
-    const paginationTop = document.getElementById("paginationTop");
-    const paginationBottom = document.getElementById("paginationBottom");
+    const container         = document.getElementById("resultsContainer");
+    const statusBanner      = document.getElementById("statusBanner");
+    const paginationTop     = document.getElementById("paginationTop");
+    const paginationBottom  = document.getElementById("paginationBottom");
 
     if (total === 0) {
-        container.classList.add("hidden");
-        paginationTop.classList.add("hidden");
-        paginationBottom.classList.add("hidden");
-        statusBanner.classList.remove("hidden");
+        container           .classList.add      ("hidden");
+        paginationTop       .classList.add      ("hidden");
+        paginationBottom    .classList.add      ("hidden");
+        statusBanner        .classList.remove   ("hidden");
+
         statusBanner.innerHTML = `
             <i class="ph ph-magnifying-glass text-3xl text-slate-400"></i>
             <p class="mt-2 font-medium">${esc(t("syl_no_results"))}</p>
         `;
+
         return;
     }
 
     statusBanner.classList.add("hidden");
     container.classList.remove("hidden");
-    container.innerHTML = lastCourses.map((c, idx) => renderCourseCard(c, idx)).join("");
 
-    const navHtml = renderPaginationHTML(pages);
-    paginationTop.innerHTML = navHtml;
-    paginationBottom.innerHTML = navHtml;
-    paginationTop.classList.remove("hidden");
-    paginationBottom.classList.remove("hidden");
+    container.innerHTML         = lastCourses.map((c, idx) => renderCourseCard(c, idx)).join("");
+    const navHtml               = renderPaginationHTML(pages);
+    paginationTop.innerHTML     = navHtml;
+    paginationBottom.innerHTML  = navHtml;
+
+    paginationTop       .classList.remove("hidden");
+    paginationBottom    .classList.remove("hidden");
 }
 
 function openCourseModal(course) {
-    activeCourse = course;
-    const modal = document.getElementById("courseModal");
-    const {primary, secondary} = getCourseTitles(course);
-    const reqInfo = REQUIRED_MAP[course.required_type];
-    const langInfo = LANGUAGE_MAP[course.language];
+    activeCourse                = course;
+    const modal                 = document.getElementById("courseModal");
+    const {primary, secondary}  = getCourseTitles(course);
+    const reqInfo               = REQUIRED_MAP[course.required_type];
+    const langInfo              = LANGUAGE_MAP[course.language];
 
     document.getElementById("courseModalMeta").innerHTML = `
         <span class="px-2 py-0.5 rounded bg-tut-600 text-white font-mono text-xs font-bold">${esc(course.course_code)}</span>
@@ -665,26 +664,29 @@ function openCourseModal(course) {
     `;
 
     document.getElementById("courseModalTitle").textContent = primary;
-    const subEl = document.getElementById("courseModalSubtitle");
-    subEl.textContent = secondary;
+
+    const subEl         = document.getElementById("courseModalSubtitle");
+    subEl.textContent   = secondary;
+
     subEl.classList.toggle("hidden", !secondary);
 
-    const departments = parseJsonArray(course.departments);
-    const categories = [course.level_0, course.level_1, course.level_2, course.level_3, course.level_4].filter(Boolean);
+    const departments   = parseJsonArray(course.departments);
+    const categories    = [course.level_0, course.level_1, course.level_2, course.level_3, course.level_4].filter(Boolean);
+
     const creditRange = (course.credit_min != null || course.credit_max != null)
         ? (course.credit_min === course.credit_max ? `${course.credit_min}` : `${course.credit_min ?? ""}–${course.credit_max ?? ""}`)
         : t("syl_unspecified");
 
     const rows = [
-        [t("syl_detail_staff"), formatStaff(course)],
-        [t("syl_detail_schedule"), formatSchedule(course.day_period)],
-        [t("syl_detail_quarter"), formatQuarter(course.quarter_start, course.quarter_end)],
-        [t("syl_detail_credits"), formatCredits(course.credits)],
-        [t("syl_detail_faculty"), labelFaculty(course.faculty)],
-        [t("syl_detail_departments"), departments.length ? departments.join(" / ") : t("syl_unspecified")],
-        [t("syl_detail_grade"), formatGradeRange(course.year_start, course.year_end)],
-        [t("syl_detail_credit_range"), creditRange],
-        [t("syl_detail_category"), categories.length ? categories.join(" › ") : t("syl_unspecified")]
+        [t("syl_detail_staff"),         formatStaff         (course)],
+        [t("syl_detail_schedule"),      formatSchedule      (course.day_period)],
+        [t("syl_detail_quarter"),       formatQuarter       (course.quarter_start, course.quarter_end)],
+        [t("syl_detail_credits"),       formatCredits       (course.credits)],
+        [t("syl_detail_faculty"),       labelFaculty        (course.faculty)],
+        [t("syl_detail_departments"),   departments.length  ? departments.join(" / ")   : t("syl_unspecified")],
+        [t("syl_detail_grade"),         formatGradeRange    (course.year_start, course.year_end)],
+        [t("syl_detail_credit_range"),  creditRange],
+        [t("syl_detail_category"),      categories.length   ? categories.join(" › ")    : t("syl_unspecified")]
     ];
 
     document.getElementById("courseModalBody").innerHTML = `
@@ -699,15 +701,13 @@ function openCourseModal(course) {
     `;
 
     const urlBtn = document.getElementById("courseModalUrl");
+
     if (course.url) {
-        const targetUrl = currentLang === "EN"
-            ? course.url.replace(/je_cd=\d+/, "je_cd=2")
-            : course.url.replace(/je_cd=\d+/, "je_cd=1");
-        urlBtn.href = targetUrl;
+        const targetUrl = currentLang === "EN" ? course.url.replace(/je_cd=\d+/, "je_cd=2") : course.url.replace(/je_cd=\d+/, "je_cd=1");
+        urlBtn.href     = targetUrl;
+
         urlBtn.classList.remove("hidden");
-    } else {
-        urlBtn.classList.add("hidden");
-    }
+    } else urlBtn.classList.add("hidden");
 
     modal.classList.remove("hidden");
 }
@@ -719,32 +719,38 @@ function closeCourseModal() {
 
 function initDatabaseFromBuffer(arrayBuffer) {
     if (db) db.close();
+
     db = new sqlModule.Database(new Uint8Array(arrayBuffer));
     document.getElementById("dbFallbackPicker").classList.add("hidden");
-    loadFilterMetadata();
-    runSearch(true);
+
+    loadFilterMetadata  ();
+    runSearch           (true);
 }
 
 async function initSyllabus() {
     try {
         sqlModule = await initSqlJs({locateFile: file => `${SQL_WASM_BASE}${file}`});
+
         const response = await fetch(DB_PATH);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
         const buffer = await response.arrayBuffer();
         initDatabaseFromBuffer(buffer);
     } catch (err) {
         console.error("Failed to load clean.db:", err);
-        document.getElementById("statusBanner").classList.add("hidden");
-        document.getElementById("dbErrorText").textContent = `${t("syl_load_error")} (${err.message})`;
-        document.getElementById("dbFallbackPicker").classList.remove("hidden");
+
+        document.getElementById("statusBanner")     .classList.add("hidden");
+        document.getElementById("dbErrorText")      .textContent = `${t("syl_load_error")} (${err.message})`;
+        document.getElementById("dbFallbackPicker") .classList.remove("hidden");
     }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
     const searchInput = document.getElementById("searchInput");
+
     searchInput.addEventListener("input", () => {
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => runSearch(true), 120);
+        searchTimer = setTimeout(() => runSearch(true), 250);
     });
 
     document.getElementById("clearSearchBtn").addEventListener("click", () => {
@@ -761,73 +767,79 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("resetFiltersBtn").addEventListener("click", () => {
         searchInput.value = "";
-        document.getElementById("filterYear").value = "";
-        document.getElementById("filterFaculty").value = "";
-        document.getElementById("filterRequired").value = "";
-        document.getElementById("filterLanguage").value = "";
-        document.getElementById("filterDepartment").value = "";
-        document.getElementById("filterQuarter").value = "";
-        document.getElementById("filterDay").value = "";
-        document.getElementById("filterPeriod").value = "";
-        document.getElementById("filterGrade").value = "";
-        document.getElementById("sortSelect").value = "code";
+
+        document.getElementById("filterYear")       .value = "";
+        document.getElementById("filterFaculty")    .value = "";
+        document.getElementById("filterRequired")   .value = "";
+        document.getElementById("filterLanguage")   .value = "";
+        document.getElementById("filterDepartment") .value = "";
+        document.getElementById("filterQuarter")    .value = "";
+        document.getElementById("filterDay")        .value = "";
+        document.getElementById("filterPeriod")     .value = "";
+        document.getElementById("filterGrade")      .value = "";
+        document.getElementById("sortSelect")       .value = "code";
+
         sortDir = "ASC";
-        updateSortDirButton();
-        runSearch(true);
+
+        updateSortDirButton ();
+        runSearch           (true);
     });
 
     [
         "filterYear", "filterFaculty", "filterRequired", "filterLanguage",
         "filterDepartment", "filterQuarter", "filterDay", "filterPeriod",
         "filterGrade", "sortSelect"
-    ].forEach(id => {
-        document.getElementById(id).addEventListener("change", () => runSearch(true));
-    });
+    ].forEach(id => {document.getElementById(id).addEventListener("change", () => runSearch(true))});
 
     const handlePaginationClick = (scrollTop) => (e) => {
         const btn = e.target.closest("[data-page-action]");
         if (!btn || btn.disabled) return;
-        const action = btn.getAttribute("data-page-action");
-        let next = currentPage;
-        if (action === "first") next = 1;
-        else if (action === "prev") next = Math.max(1, currentPage - 1);
-        else if (action === "next") next = Math.min(totalPages, currentPage + 1);
-        else if (action === "last") next = totalPages;
+
+        const action    = btn.getAttribute("data-page-action");
+        let next        = currentPage;
+
+        if      (action === "first")    next = 1;
+        else if (action === "prev")     next = Math.max(1, currentPage - 1);
+        else if (action === "next")     next = Math.min(totalPages, currentPage + 1);
+        else if (action === "last")     next = totalPages;
+
         if (next === currentPage) return;
         currentPage = next;
         runSearch(false);
+
         if (scrollTop) window.scrollTo({top: 0, behavior: "smooth"});
     };
 
-    document.getElementById("paginationTop").addEventListener("click", handlePaginationClick(false));
-    document.getElementById("paginationBottom").addEventListener("click", handlePaginationClick(true));
+    document.getElementById("paginationTop")    .addEventListener("click", handlePaginationClick(false));
+    document.getElementById("paginationBottom") .addEventListener("click", handlePaginationClick(true));
 
     document.getElementById("resultsContainer").addEventListener("click", (e) => {
         const card = e.target.closest("[data-course-idx]");
         if (!card) return;
+
         const idx = Number(card.getAttribute("data-course-idx"));
         if (lastCourses[idx]) openCourseModal(lastCourses[idx]);
     });
 
-    document.getElementById("closeCourseModalBtn").addEventListener("click", closeCourseModal);
-    document.getElementById("courseModal").addEventListener("click", (e) => {
-        if (e.target.id === "courseModal") closeCourseModal();
-    });
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeCourseModal();
-    });
+    document.getElementById("closeCourseModalBtn")  .addEventListener("click", closeCourseModal);
+    document.getElementById("courseModal")          .addEventListener("click", (e) => {if (e.target.id === "courseModal") closeCourseModal()});
+
+    document.addEventListener("keydown", (e) => {if (e.key === "Escape") closeCourseModal()});
 
     document.getElementById("dbFileInput").addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         if (!file || !sqlModule) return;
+
         const buf = await file.arrayBuffer();
         initDatabaseFromBuffer(buf);
     });
 
     document.addEventListener("langchange", () => {
         if (!db) return;
-        refreshFilterDropdowns(true);
-        runSearch(false);
+
+        refreshFilterDropdowns  (true);
+        runSearch               (false);
+
         if (activeCourse) openCourseModal(activeCourse);
     });
 
