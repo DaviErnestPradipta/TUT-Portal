@@ -1,7 +1,11 @@
-const DB_PATH       = "database/clean.db";
-const SQL_WASM_BASE = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
-const PAGE_SIZE     = 30;
-const GRADE_LABELS  = ["B1", "B2", "B3", "B4", "M1", "M2", "D1", "D2", "D3"];
+const DB_PATH           = "database/clean.db";
+const SQL_WASM_BASE     = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+const PAGE_SIZE_DESKTOP = 30;
+const PAGE_SIZE_MOBILE  = 10;
+const GRADE_LABELS      = ["B1", "B2", "B3", "B4", "M1", "M2", "D1", "D2", "D3"];
+
+const mobileQuery = window.matchMedia("(max-width: 639px)");
+function getPageSize() {return mobileQuery.matches ? PAGE_SIZE_MOBILE : PAGE_SIZE_DESKTOP}
 
 const SYLLABUS_TRANSLATIONS = {
     JP: {
@@ -35,17 +39,12 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_WE              : "水曜日",
         syl_day_TH              : "木曜日",
         syl_day_FR              : "金曜日",
-        syl_day_SA              : "土曜日",
-        syl_day_SU              : "日曜日",
         syl_day_FOC             : "集中",
         syl_day_short_MO        : "月",
         syl_day_short_TU        : "火",
         syl_day_short_WE        : "水",
         syl_day_short_TH        : "木",
         syl_day_short_FR        : "金",
-        syl_day_short_SA        : "土",
-        syl_day_short_SU        : "日",
-        syl_period_suffix       : "",
         syl_detail_staff        : "教員",
         syl_detail_schedule     : "日限",
         syl_detail_quarter      : "講期",
@@ -53,7 +52,6 @@ const SYLLABUS_TRANSLATIONS = {
         syl_detail_faculty      : "学部・研究科",
         syl_detail_departments  : "課程・専攻",
         syl_detail_grade        : "学年",
-        syl_detail_credit_range : "履修可能年次",
         syl_detail_category     : "区分",
         syl_unspecified         : "未設定",
         syl_fac_undergrad       : "学部",
@@ -98,17 +96,12 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_WE              : "Wednesday",
         syl_day_TH              : "Thursday",
         syl_day_FR              : "Friday",
-        syl_day_SA              : "Saturday",
-        syl_day_SU              : "Sunday",
         syl_day_FOC             : "Intensive",
         syl_day_short_MO        : "MO",
         syl_day_short_TU        : "TU",
         syl_day_short_WE        : "WE",
         syl_day_short_TH        : "TH",
         syl_day_short_FR        : "FR",
-        syl_day_short_SA        : "SA",
-        syl_day_short_SU        : "SU",
-        syl_period_suffix       : "",
         syl_detail_staff        : "Instructor",
         syl_detail_schedule     : "Schedule",
         syl_detail_quarter      : "Quarter",
@@ -116,7 +109,6 @@ const SYLLABUS_TRANSLATIONS = {
         syl_detail_faculty      : "Faculty",
         syl_detail_departments  : "Departments",
         syl_detail_grade        : "Grade",
-        syl_detail_credit_range : "Year",
         syl_detail_category     : "Category",
         syl_unspecified         : "Unspecified",
         syl_fac_undergrad       : "Undergraduate",
@@ -140,16 +132,21 @@ const FACULTY_MAP = {
 };
 
 const REQUIRED_MAP = {
-    "必修": {key: "syl_req_required", cls: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"},
-    "選必修": {key: "syl_req_req_elec", cls: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800"},
-    "選択": {key: "syl_req_elective", cls: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800"}
+    "必修": "syl_req_required",
+    "選必修": "syl_req_req_elec",
+    "選択": "syl_req_elective"
 };
 
 const LANGUAGE_MAP = {
-    "日本語": {key: "syl_lang_ja", cls: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600"},
-    "英語": {key: "syl_lang_en", cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800"},
-    "バイリンガル": {key: "syl_lang_bi", cls: "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-200 dark:border-violet-800"}
+    "日本語": "syl_lang_ja",
+    "英語": "syl_lang_en",
+    "バイリンガル": "syl_lang_bi"
 };
+
+const CARD_CHIP_CLS     = "px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
+const MODAL_CHIP_CLS    = "px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700/70 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium";
+const CUSTOM_SELECT_IDS = ["sortSelect", "filterYear", "filterQuarter", "filterDay", "filterPeriod", "filterFaculty", "filterDepartment", "filterGrade", "filterRequired", "filterLanguage"];
+const customSelects     = new Map();
 
 let db              = null;
 let sqlModule       = null;
@@ -197,13 +194,13 @@ function labelFaculty(val) {
 }
 
 function labelRequired(val) {
-    const info = REQUIRED_MAP[val];
-    return info ? t(info.key) : (val || t("syl_unspecified"));
+    const key = REQUIRED_MAP[val];
+    return key ? t(key) : (val || t("syl_unspecified"));
 }
 
 function labelLanguage(val) {
-    const info = LANGUAGE_MAP[val];
-    return info ? t(info.key) : (val || t("syl_unspecified"));
+    const key = LANGUAGE_MAP[val];
+    return key ? t(key) : (val || t("syl_unspecified"));
 }
 
 function formatQuarter(start, end) {
@@ -222,25 +219,93 @@ function formatGradeRange(start, end) {
 
     if (!s && !e)       return t("syl_unspecified");
     if (!e || s === e)  return s || e;
+    if (s[0] === e[0])  return `${s}–${e.slice(1)}`;
 
     return `${s}–${e}`;
 }
 
-function formatSlot(slot) {
-    if (slot === "FOC") return t("syl_day_FOC");
+const DAY_ORDER = ["MO", "TU", "WE", "TH", "FR"];
 
-    const m = /^([A-Z]{2})(\d+)$/.exec(slot);
-    if (!m) return slot;
+function formatNumberRanges(nums, sep) {
+    const sorted    = [...nums].sort((a, b) => a - b);
+    const parts     = [];
+    let start       = sorted[0];
+    let prev        = sorted[0];
 
-    const dayStr = t(`syl_day_short_${m[1]}`);
-    return `${dayStr}${m[2]}${t("syl_period_suffix")}`;
+    for (let i = 1; i <= sorted.length; i++) {
+        if (i < sorted.length && sorted[i] === prev + 1) prev = sorted[i];
+        else {
+            parts.push(start === prev ? `${start}` : `${start}~${prev}`);
+            if (i < sorted.length) start = prev = sorted[i];
+        }
+    }
+
+    return parts.join(sep);
+}
+
+function formatDayRuns(indices, sep) {
+    const sorted    = [...indices].sort((a, b) => a - b);
+    const parts     = [];
+    let start       = sorted[0];
+    let prev        = sorted[0];
+
+    for (let i = 1; i <= sorted.length; i++) {
+        if (i < sorted.length && sorted[i] === prev + 1) prev = sorted[i];
+        else {
+            const sLabel = t(`syl_day_short_${DAY_ORDER[start]}`);
+            const eLabel = t(`syl_day_short_${DAY_ORDER[prev]}`);
+
+            parts.push(start === prev ? sLabel : `${sLabel}~${eLabel}`);
+            if (i < sorted.length) start = prev = sorted[i];
+        }
+    }
+
+    return parts.join(sep);
 }
 
 function formatSchedule(dayPeriodRaw) {
     const slots = parseJsonArray(dayPeriodRaw);
     if (!slots.length) return t("syl_unspecified");
 
-    return slots.map(formatSlot).join(", ");
+    const dayPeriods    = new Map();
+    const extras        = [];
+
+    for (const slot of slots) {
+        if (slot === "FOC") {
+            const label = t("syl_day_FOC");
+            if (!extras.includes(label)) extras.push(label);
+            continue;
+        }
+
+        const m         = /^([A-Z]{2})(\d+)$/.exec(slot);
+        const dayIdx    = m ? DAY_ORDER.indexOf(m[1]) : -1;
+
+        if (!m || dayIdx === -1) {
+            if (!extras.includes(slot)) extras.push(slot);
+            continue;
+        }
+
+        if (!dayPeriods.has(dayIdx)) dayPeriods.set(dayIdx, new Set());
+        dayPeriods.get(dayIdx).add(Number(m[2]));
+    }
+
+    const innerSep  = currentLang === "EN" ? "·" : "・";
+    const byPeriods = new Map();
+
+    for (const dayIdx of [...dayPeriods.keys()].sort((a, b) => a - b)) {
+        const periodStr = formatNumberRanges(dayPeriods.get(dayIdx), innerSep);
+        if (!byPeriods.has(periodStr)) byPeriods.set(periodStr, []);
+        byPeriods.get(periodStr).push(dayIdx);
+    }
+
+    const groups = [];
+
+    for (const [periodStr, dayIndices] of byPeriods) {
+        const dayStr = formatDayRuns(dayIndices, innerSep);
+        groups.push(dayIndices.length > 1 ? `${dayStr}/${periodStr}` : `${dayStr}${periodStr}`);
+    }
+
+    return [...groups, ...extras].join(", ");
 }
 
 function formatCredits(credits) {
@@ -265,12 +330,153 @@ function getCourseTitles(course) {
     return                              {primary: ja || en, secondary: (ja && en && ja !== en) ? en : ""};
 }
 
+function closeAllCustomSelects(exceptId = null) {
+    let closedAny = false;
+
+    for (const [id, ctrl] of customSelects) {
+        if (id === exceptId) continue;
+
+        if (!ctrl.menu.classList.contains("hidden")) {
+            ctrl.menu   .classList.add      ("hidden");
+            ctrl.btn    .setAttribute       ("aria-expanded", "false");
+            ctrl.caret  .classList.remove   ("rotate-180");
+
+            closedAny = true;
+        }
+    }
+
+    return closedAny;
+}
+
+function syncCustomSelect(selectEl) {
+    const ctrl = customSelects.get(selectEl.id);
+    if (!ctrl) return;
+
+    const selectedOpt       = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+    ctrl.label.textContent  = selectedOpt ? selectedOpt.textContent : "";
+
+    ctrl.menu.innerHTML = Array.from(selectEl.options).map(opt => {
+        const isSelected = opt.value === selectEl.value;
+
+        const itemCls = isSelected
+            ? "bg-tut-50 dark:bg-tut-700/40 text-tut-600 dark:text-cyan-300 font-semibold"
+            : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70";
+
+        return `
+            <button type="button" role="option" aria-selected="${isSelected}" data-value="${esc(opt.value)}"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 transition-colors ${itemCls}">
+                <span class="truncate">${esc(opt.textContent)}</span>
+                ${isSelected ? '<i class="ph ph-check text-xs shrink-0"></i>' : ""}
+            </button>
+        `;
+    }).join("");
+}
+
+function initCustomSelect(selectEl) {
+    if (!selectEl || customSelects.has(selectEl.id)) return;
+
+    const wrap      = selectEl.parentElement;
+    const isSort    = selectEl.id === "sortSelect";
+
+    const staticCaret = wrap.querySelector("i.ph-caret-down");
+    if (staticCaret) staticCaret.remove();
+
+    selectEl.classList.add("hidden");
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute("aria-hidden", "true");
+
+    const btn   = document.createElement("button");
+    btn.type    = "button";
+
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+
+    if (selectEl.getAttribute("aria-label")) btn.setAttribute("aria-label", selectEl.getAttribute("aria-label"));
+
+    btn.className = isSort
+        ? "w-full h-10 pl-3 pr-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-500 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-tut-500/40 focus:border-tut-500 dark:focus:border-cyan-400 transition cursor-pointer flex items-center justify-between gap-2 text-left"
+        : "w-full h-9 pl-3 pr-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-500 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-tut-500/40 focus:border-tut-500 dark:focus:border-cyan-400 transition cursor-pointer flex items-center justify-between gap-2 text-left";
+
+    const label     = document.createElement("span");
+    label.className = "truncate";
+
+    const caret     = document.createElement("i");
+    caret.className = "ph ph-caret-down text-slate-400 text-xs shrink-0 transition-transform duration-150";
+
+    btn.append(label, caret);
+
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "listbox");
+    menu.className = "hidden no-scrollbar absolute left-0 top-full mt-1 z-40 min-w-full w-max max-w-[min(22rem,calc(100vw-2rem))] max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg p-1 text-xs space-y-0.5";
+
+    wrap.append(btn, menu);
+
+    btn.addEventListener("click", () => {
+        const isOpen = !menu.classList.contains("hidden");
+        closeAllCustomSelects();
+
+        if (!isOpen) {
+            menu.classList.remove("hidden", "right-0");
+            menu.classList.add("left-0");
+            const rect = menu.getBoundingClientRect();
+            if (rect.right > window.innerWidth - 8) {
+                menu.classList.remove("left-0");
+                menu.classList.add("right-0");
+            }
+            btn.setAttribute("aria-expanded", "true");
+            caret.classList.add("rotate-180");
+            const active = menu.querySelector('[aria-selected="true"]');
+            if (active) active.scrollIntoView({block: "nearest"});
+        }
+    });
+
+    btn.addEventListener("keydown", (e) => {if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (menu.classList.contains("hidden")) btn.click();
+
+        const opts = Array.from(menu.querySelectorAll('[role="option"]'));
+        if (opts.length) (e.key === "ArrowDown" ? opts[0] : opts[opts.length - 1]).focus();
+    }});
+
+    menu.addEventListener("keydown", (e) => {
+        const opts  = Array.from(menu.querySelectorAll('[role="option"]'));
+        const idx   = opts.indexOf(document.activeElement);
+
+        if (e.key === "ArrowDown" && opts.length) {
+            e.preventDefault();
+            opts[(idx + 1) % opts.length].focus();
+        } else if (e.key === "ArrowUp" && opts.length) {
+            e.preventDefault();
+            opts[(idx - 1 + opts.length) % opts.length].focus();
+        }
+    });
+
+    menu.addEventListener("click", (e) => {
+        const optBtn = e.target.closest('[role="option"]');
+        if (!optBtn) return;
+
+        const val       = optBtn.getAttribute("data-value");
+        const changed   = selectEl.value !== val;
+        selectEl.value  = val;
+
+        syncCustomSelect        (selectEl);
+        closeAllCustomSelects   ();
+        btn.focus               ();
+
+        if (changed) selectEl.dispatchEvent(new Event("change"));
+    });
+
+    customSelects.set(selectEl.id, {selectEl, wrap, btn, label, caret, menu});
+}
+
 function populateSelect(el, items, currentValue) {
     const html      = items.map(item => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join("");
     el.innerHTML    = html;
 
     if      (items.some(item => item.value === currentValue))   el.value = currentValue;
     else if (items.length)                                      el.value = items[0].value;
+
+    syncCustomSelect(el);
 }
 
 function refreshFilterDropdowns(preserveSelection = true) {
@@ -347,7 +553,7 @@ function refreshFilterDropdowns(preserveSelection = true) {
 
     populateSelect(
         perEl,
-        [allOpt, ...[1, 2, 3, 4, 5, 6].map(p => ({value: String(p), label: `${p}${t("syl_period_suffix")}`}))],
+        [allOpt, ...[1, 2, 3, 4, 5, 6].map(p => ({value: String(p), label: String(p)}))],
         preserveSelection ? perEl.value : ""
     );
 
@@ -513,15 +719,16 @@ function runSearch(resetPage = true) {
     const searchVal = document.getElementById("searchInput").value;
     document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchVal);
 
+    const pageSize          = getPageSize();
     const {clause, params}  = buildWhereClause();
     const total             = queryScalar(`SELECT COUNT(*) FROM courses ${clause}`, params);
-    totalPages              = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    totalPages              = Math.max(1, Math.ceil(total / pageSize));
 
     if (currentPage > totalPages) currentPage = totalPages;
 
-    const offset    = (currentPage - 1) * PAGE_SIZE;
+    const offset    = (currentPage - 1) * pageSize;
     const orderBy   = getOrderByClause();
-    lastCourses     = queryAll(`SELECT * FROM courses ${clause} ${orderBy} LIMIT ? OFFSET ?`, [...params, PAGE_SIZE, offset]);
+    lastCourses     = queryAll(`SELECT * FROM courses ${clause} ${orderBy} LIMIT ? OFFSET ?`, [...params, pageSize, offset]);
 
     renderResults(total, totalPages);
 }
@@ -529,8 +736,6 @@ function runSearch(resetPage = true) {
 function renderCourseCard(course, idx) {
     const {primary, secondary} = getCourseTitles(course);
 
-    const reqInfo   = REQUIRED_MAP      [course.required_type];
-    const langInfo  = LANGUAGE_MAP      [course.language];
     const staff     = formatStaff       (course);
     const schedule  = formatSchedule    (course.day_period);
     const quarter   = formatQuarter     (course.quarter_start,  course.quarter_end);
@@ -538,36 +743,22 @@ function renderCourseCard(course, idx) {
 
     return `
         <button type="button" data-course-idx="${idx}"
-                class="course-result-card text-left w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:bg-tut-50/60 dark:hover:bg-slate-700/50 hover:border-tut-500/60 dark:hover:border-cyan-400/60 transition flex flex-col justify-between gap-2 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-1 text-[11px] font-semibold">
-                    <span class="px-1.5 py-0.5 rounded bg-tut-600 text-white font-mono">${esc(course.course_code)}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">${esc(course.course_year)}</span>
-                    ${course.required_type ? `<span class="px-1.5 py-0.5 rounded border ${reqInfo ? reqInfo.cls : 'bg-slate-100 text-slate-700 border-slate-200'}">${esc(labelRequired(course.required_type))}</span>` : ""}
-                    ${course.language ? `<span class="px-1.5 py-0.5 rounded border ${langInfo ? langInfo.cls : 'bg-slate-100 text-slate-700 border-slate-200'}">${esc(labelLanguage(course.language))}</span>` : ""}
-                    <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 tabular-nums">${esc(formatCredits(course.credits))}</span>
-                </div>
-                <div class="font-bold text-sm text-slate-900 dark:text-white leading-snug">${esc(primary)}</div>
-                ${secondary ? `<div class="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">${esc(secondary)}</div>` : ""}
+                class="course-result-card text-left w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:bg-tut-50/60 dark:hover:bg-slate-700/50 hover:border-tut-500/60 dark:hover:border-cyan-400/60 transition flex flex-col gap-1 shadow-xs">
+            <div class="flex flex-wrap items-center gap-1 text-[11px] font-medium">
+                <span class="${CARD_CHIP_CLS}">${esc(course.course_code)}</span>
+                <span class="${CARD_CHIP_CLS}">${esc(course.course_year)}</span>
+                ${course.required_type ? `<span class="${CARD_CHIP_CLS}">${esc(labelRequired(course.required_type))}</span>` : ""}
+                ${course.language ? `<span class="${CARD_CHIP_CLS}">${esc(labelLanguage(course.language))}</span>` : ""}
+                <span class="${CARD_CHIP_CLS}">${esc(formatCredits(course.credits))}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
-                <span class="inline-flex items-center gap-1 min-w-0 truncate">
-                    <i class="ph ph-user text-slate-400 shrink-0"></i>
-                    <span class="truncate">${esc(staff)}</span>
-                </span>
-                <span class="inline-flex items-center gap-1 shrink-0">
-                    <i class="ph ph-clock text-slate-400"></i>
-                    <span>${esc(schedule)}</span>
-                </span>
-                <span class="inline-flex items-center gap-1 shrink-0">
-                    <i class="ph ph-calendar-blank text-slate-400"></i>
-                    <span>${esc(quarter)}</span>
-                </span>
-                <span class="inline-flex items-center gap-1 shrink-0">
-                    <i class="ph ph-graduation-cap text-slate-400"></i>
-                    <span>${esc(grade)}</span>
-                </span>
+            <div class="flex flex-wrap items-center gap-1 text-[11px] font-medium">
+                <span class="${CARD_CHIP_CLS} max-w-full truncate">${esc(staff)}</span>
+                <span class="${CARD_CHIP_CLS}">${esc(schedule)}</span>
+                <span class="${CARD_CHIP_CLS}">${esc(quarter)}</span>
+                <span class="${CARD_CHIP_CLS}">${esc(grade)}</span>
             </div>
+            <div class="font-bold text-sm text-slate-900 dark:text-white leading-snug pt-0.5">${esc(primary)}</div>
+            ${secondary ? `<div class="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">${esc(secondary)}</div>` : ""}
         </button>
     `;
 }
@@ -576,7 +767,7 @@ function renderPaginationHTML(pages) {
     const isFirst   = currentPage <= 1;
     const isLast    = currentPage >= pages;
     const btnCls    = "h-8 min-w-8 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-bold flex items-center justify-center transition";
-    const pageTitle = t("syl_page_info").replace("{page}", String(currentPage)).replace("{pages}", String(pages));
+    const pageTitle = `${currentPage} / ${pages}`;
 
     return `
         <button type="button" data-page-action="first" ${isFirst ? "disabled" : ""} class="${btnCls}" aria-label="First page">◀◀</button>
@@ -623,14 +814,12 @@ function openCourseModal(course) {
     activeCourse                = course;
     const modal                 = document.getElementById("courseModal");
     const {primary, secondary}  = getCourseTitles(course);
-    const reqInfo               = REQUIRED_MAP[course.required_type];
-    const langInfo              = LANGUAGE_MAP[course.language];
 
     document.getElementById("courseModalMeta").innerHTML = `
-        <span class="px-2 py-0.5 rounded bg-tut-600 text-white font-mono text-xs font-bold">${esc(course.course_code)}</span>
-        <span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold tabular-nums">${esc(course.course_year)}</span>
-        ${course.required_type ? `<span class="px-2 py-0.5 rounded border text-xs font-semibold ${reqInfo ? reqInfo.cls : ''}">${esc(labelRequired(course.required_type))}</span>` : ""}
-        ${course.language ? `<span class="px-2 py-0.5 rounded border text-xs font-semibold ${langInfo ? langInfo.cls : ''}">${esc(labelLanguage(course.language))}</span>` : ""}
+        <span class="${MODAL_CHIP_CLS}">${esc(course.course_code)}</span>
+        <span class="${MODAL_CHIP_CLS}">${esc(course.course_year)}</span>
+        ${course.required_type ? `<span class="${MODAL_CHIP_CLS}">${esc(labelRequired(course.required_type))}</span>` : ""}
+        ${course.language ? `<span class="${MODAL_CHIP_CLS}">${esc(labelLanguage(course.language))}</span>` : ""}
     `;
 
     document.getElementById("courseModalTitle").textContent = primary;
@@ -643,28 +832,31 @@ function openCourseModal(course) {
     const departments   = parseJsonArray(course.departments);
     const categories    = [course.level_0, course.level_1, course.level_2, course.level_3, course.level_4].filter(Boolean);
 
-    const creditRange = (course.credit_min != null || course.credit_max != null)
-        ? (course.credit_min === course.credit_max ? `${course.credit_min}` : `${course.credit_min ?? ""}–${course.credit_max ?? ""}`)
-        : t("syl_unspecified");
+    const departmentsHtml = departments.length
+        ? `<div class="space-y-0.5">${departments.map(d => `<div>${esc(d)}</div>`).join("")}</div>`
+        : esc(t("syl_unspecified"));
+
+    const categoriesHtml = categories.length
+        ? `<div class="space-y-0.5">${categories.map((cat, i) => `<div${i > 0 ? ` style="padding-left: ${i}rem"` : ""}>${esc(cat)}</div>`).join("")}</div>`
+        : esc(t("syl_unspecified"));
 
     const rows = [
-        [t("syl_detail_staff"),         formatStaff         (course)],
-        [t("syl_detail_schedule"),      formatSchedule      (course.day_period)],
-        [t("syl_detail_quarter"),       formatQuarter       (course.quarter_start, course.quarter_end)],
-        [t("syl_detail_credits"),       formatCredits       (course.credits)],
-        [t("syl_detail_faculty"),       labelFaculty        (course.faculty)],
-        [t("syl_detail_departments"),   departments.length  ? departments.join(" / ")   : t("syl_unspecified")],
-        [t("syl_detail_grade"),         formatGradeRange    (course.year_start, course.year_end)],
-        [t("syl_detail_credit_range"),  creditRange],
-        [t("syl_detail_category"),      categories.length   ? categories.join(" › ")    : t("syl_unspecified")]
+        [t("syl_detail_staff"),         esc(formatStaff         (course))],
+        [t("syl_detail_schedule"),      esc(formatSchedule      (course.day_period))],
+        [t("syl_detail_quarter"),       esc(formatQuarter       (course.quarter_start, course.quarter_end))],
+        [t("syl_detail_credits"),       esc(formatCredits       (course.credits))],
+        [t("syl_detail_faculty"),       esc(labelFaculty        (course.faculty))],
+        [t("syl_detail_departments"),   departmentsHtml],
+        [t("syl_detail_grade"),         esc(formatGradeRange    (course.year_start, course.year_end))],
+        [t("syl_detail_category"),      categoriesHtml]
     ];
 
     document.getElementById("courseModalBody").innerHTML = `
         <dl class="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-            ${rows.map(([label, val]) => `
+            ${rows.map(([label, html]) => `
                 <div class="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50/50 dark:bg-slate-900/40">
                     <dt class="font-semibold text-slate-500 dark:text-slate-400">${esc(label)}</dt>
-                    <dd class="col-span-2 text-slate-800 dark:text-slate-100 break-words">${esc(val)}</dd>
+                    <dd class="col-span-2 text-slate-800 dark:text-slate-100 break-words">${html}</dd>
                 </div>
             `).join("")}
         </dl>
@@ -716,6 +908,13 @@ async function initSyllabus() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    CUSTOM_SELECT_IDS.forEach(id => initCustomSelect(document.getElementById(id)));
+
+    document.addEventListener("click", (e) => {
+        for (const ctrl of customSelects.values()) if (ctrl.wrap.contains(e.target)) return;
+        closeAllCustomSelects();
+    });
+
     const searchInput = document.getElementById("searchInput");
 
     searchInput.addEventListener("input", () => {
@@ -750,6 +949,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("sortSelect")       .value = "code";
 
         sortDir = "ASC";
+        CUSTOM_SELECT_IDS.forEach(id => syncCustomSelect(document.getElementById(id)));
 
         updateSortDirButton ();
         runSearch           (true);
@@ -794,7 +994,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("closeCourseModalBtn")  .addEventListener("click", closeCourseModal);
     document.getElementById("courseModal")          .addEventListener("click", (e) => {if (e.target.id === "courseModal") closeCourseModal()});
 
-    document.addEventListener("keydown", (e) => {if (e.key === "Escape") closeCourseModal()});
+    document.addEventListener("keydown", (e) => {if (e.key === "Escape" && !closeAllCustomSelects()) closeCourseModal()});
 
     document.getElementById("dbFileInput").addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
@@ -813,5 +1013,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (activeCourse) openCourseModal(activeCourse);
     });
 
+    mobileQuery.addEventListener("change", () => {if (db) runSearch(false)});
     initSyllabus();
 });
