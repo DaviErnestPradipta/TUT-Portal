@@ -25,8 +25,8 @@ const SYLLABUS_TRANSLATIONS = {
         syl_fallback_hint       : "ローカルファイルとして開いている場合、clean.dbを選択して読み込むこともできる",
         syl_select_db           : "clean.dbを選択",
         syl_no_results          : "条件に一致する科目が見つからなかった",
-        syl_sort_code           : "科目コード",
-        syl_sort_title          : "科目名",
+        syl_sort_code           : "コード",
+        syl_sort_title          : "名前",
         syl_sort_year           : "年度",
         syl_sort_credits        : "単位",
         syl_sort_asc            : "昇順",
@@ -45,14 +45,18 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_short_WE        : "水",
         syl_day_short_TH        : "木",
         syl_day_short_FR        : "金",
+        syl_detail_code         : "コード",
+        syl_detail_year         : "年度",
+        syl_detail_required     : "必選区分",
+        syl_detail_language     : "言語",
         syl_detail_staff        : "教員",
         syl_detail_schedule     : "日限",
         syl_detail_quarter      : "講期",
         syl_detail_credits      : "単位",
-        syl_detail_faculty      : "学部・研究科",
-        syl_detail_departments  : "課程・専攻",
+        syl_detail_faculty      : "所属",
+        syl_detail_departments  : "専攻",
         syl_detail_grade        : "学年",
-        syl_detail_category     : "区分",
+        syl_detail_category     : "科目区分",
         syl_unspecified         : "未設定",
         syl_fac_undergrad       : "学部",
         syl_fac_master          : "修士",
@@ -82,8 +86,8 @@ const SYLLABUS_TRANSLATIONS = {
         syl_fallback_hint       : "If opened directly as a local file, you can manually select clean.db below",
         syl_select_db           : "Select clean.db",
         syl_no_results          : "No courses matched your criteria",
-        syl_sort_code           : "Course Code",
-        syl_sort_title          : "Course Title",
+        syl_sort_code           : "Code",
+        syl_sort_title          : "Title",
         syl_sort_year           : "Year",
         syl_sort_credits        : "Credits",
         syl_sort_asc            : "Ascending",
@@ -102,6 +106,10 @@ const SYLLABUS_TRANSLATIONS = {
         syl_day_short_WE        : "WE",
         syl_day_short_TH        : "TH",
         syl_day_short_FR        : "FR",
+        syl_detail_code         : "Code",
+        syl_detail_year         : "Year",
+        syl_detail_required     : "Requirement",
+        syl_detail_language     : "Language",
         syl_detail_staff        : "Instructor",
         syl_detail_schedule     : "Schedule",
         syl_detail_quarter      : "Quarter",
@@ -143,9 +151,9 @@ const LANGUAGE_MAP = {
     "バイリンガル": "syl_lang_bi"
 };
 
-const CARD_CHIP_CLS     = "px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
-const MODAL_CHIP_CLS    = "px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700/70 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-medium";
-const CUSTOM_SELECT_IDS = ["sortSelect", "filterYear", "filterQuarter", "filterDay", "filterPeriod", "filterFaculty", "filterDepartment", "filterGrade", "filterRequired", "filterLanguage"];
+const CARD_CHIP_CLS         = "px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
+const CARD_UNHELPFUL_VALUES = new Set(["未設定", "Unspecified", "複数名", "Various", "未定", "To Be Assigned"]);
+const CUSTOM_SELECT_IDS     = ["sortSelect", "filterYear", "filterQuarter", "filterDay", "filterPeriod", "filterFaculty", "filterDepartment", "filterGrade", "filterRequired", "filterLanguage"];
 const customSelects     = new Map();
 
 let db              = null;
@@ -733,30 +741,29 @@ function runSearch(resetPage = true) {
     renderResults(total, totalPages);
 }
 
+function isHelpfulChip(val) {return Boolean(val) && !CARD_UNHELPFUL_VALUES.has(val) && val !== t("syl_unspecified")}
+
 function renderCourseCard(course, idx) {
     const {primary, secondary} = getCourseTitles(course);
 
-    const staff     = formatStaff       (course);
-    const schedule  = formatSchedule    (course.day_period);
-    const quarter   = formatQuarter     (course.quarter_start,  course.quarter_end);
-    const grade     = formatGradeRange  (course.year_start,     course.year_end);
+    const chips = [
+        {text: formatQuarter                        (course.quarter_start,  course.quarter_end)},
+        {text: formatSchedule                       (course.day_period)},
+        {text: formatGradeRange                     (course.year_start,     course.year_end)},
+        {text: course.required_type ? labelRequired (course.required_type)   : ""},
+        {text: course.language      ? labelLanguage (course.language)        : ""},
+        {text: formatCredits                        (course.credits)},
+        {text: formatStaff                          (course), extraCls: "max-w-full truncate"}
+    ].filter(c => isHelpfulChip(c.text));
 
     return `
         <button type="button" data-course-idx="${idx}"
                 class="course-result-card text-left w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:bg-tut-50/60 dark:hover:bg-slate-700/50 hover:border-tut-500/60 dark:hover:border-cyan-400/60 transition flex flex-col gap-1 shadow-xs">
-            <div class="flex flex-wrap items-center gap-1 text-[11px] font-medium">
-                <span class="${CARD_CHIP_CLS}">${esc(course.course_code)}</span>
-                <span class="${CARD_CHIP_CLS}">${esc(course.course_year)}</span>
-                ${course.required_type ? `<span class="${CARD_CHIP_CLS}">${esc(labelRequired(course.required_type))}</span>` : ""}
-                ${course.language ? `<span class="${CARD_CHIP_CLS}">${esc(labelLanguage(course.language))}</span>` : ""}
-                <span class="${CARD_CHIP_CLS}">${esc(formatCredits(course.credits))}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1 text-[11px] font-medium">
-                <span class="${CARD_CHIP_CLS} max-w-full truncate">${esc(staff)}</span>
-                <span class="${CARD_CHIP_CLS}">${esc(schedule)}</span>
-                <span class="${CARD_CHIP_CLS}">${esc(quarter)}</span>
-                <span class="${CARD_CHIP_CLS}">${esc(grade)}</span>
-            </div>
+            ${chips.length ? `
+                <div class="w-full flex flex-wrap items-center gap-1 text-[11px] font-medium pb-1.5 border-b border-slate-200 dark:border-slate-700">
+                    ${chips.map(c => `<span class="${CARD_CHIP_CLS}${c.extraCls ? ` ${c.extraCls}` : ""}">${esc(c.text)}</span>`).join("")}
+                </div>
+            ` : ""}
             <div class="font-bold text-sm text-slate-900 dark:text-white leading-snug pt-0.5">${esc(primary)}</div>
             ${secondary ? `<div class="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">${esc(secondary)}</div>` : ""}
         </button>
@@ -815,13 +822,6 @@ function openCourseModal(course) {
     const modal                 = document.getElementById("courseModal");
     const {primary, secondary}  = getCourseTitles(course);
 
-    document.getElementById("courseModalMeta").innerHTML = `
-        <span class="${MODAL_CHIP_CLS}">${esc(course.course_code)}</span>
-        <span class="${MODAL_CHIP_CLS}">${esc(course.course_year)}</span>
-        ${course.required_type ? `<span class="${MODAL_CHIP_CLS}">${esc(labelRequired(course.required_type))}</span>` : ""}
-        ${course.language ? `<span class="${MODAL_CHIP_CLS}">${esc(labelLanguage(course.language))}</span>` : ""}
-    `;
-
     document.getElementById("courseModalTitle").textContent = primary;
 
     const subEl         = document.getElementById("courseModalSubtitle");
@@ -841,10 +841,14 @@ function openCourseModal(course) {
         : esc(t("syl_unspecified"));
 
     const rows = [
+        [t("syl_detail_code"),          esc(course.course_code || t("syl_unspecified"))],
         [t("syl_detail_staff"),         esc(formatStaff         (course))],
-        [t("syl_detail_schedule"),      esc(formatSchedule      (course.day_period))],
+        [t("syl_detail_year"),          esc(course.course_year ?? t("syl_unspecified"))],
         [t("syl_detail_quarter"),       esc(formatQuarter       (course.quarter_start, course.quarter_end))],
+        [t("syl_detail_schedule"),      esc(formatSchedule      (course.day_period))],
         [t("syl_detail_credits"),       esc(formatCredits       (course.credits))],
+        [t("syl_detail_required"),      esc(labelRequired       (course.required_type))],
+        [t("syl_detail_language"),      esc(labelLanguage       (course.language))],
         [t("syl_detail_faculty"),       esc(labelFaculty        (course.faculty))],
         [t("syl_detail_departments"),   departmentsHtml],
         [t("syl_detail_grade"),         esc(formatGradeRange    (course.year_start, course.year_end))],
@@ -852,14 +856,18 @@ function openCourseModal(course) {
     ];
 
     document.getElementById("courseModalBody").innerHTML = `
-        <dl class="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-            ${rows.map(([label, html]) => `
-                <div class="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50/50 dark:bg-slate-900/40">
-                    <dt class="font-semibold text-slate-500 dark:text-slate-400">${esc(label)}</dt>
-                    <dd class="col-span-2 text-slate-800 dark:text-slate-100 break-words">${html}</dd>
-                </div>
-            `).join("")}
-        </dl>
+        <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+            <table class="w-full border-collapse">
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    ${rows.map(([label, html]) => `
+                        <tr class="bg-slate-50/50 dark:bg-slate-900/40">
+                            <th scope="row" class="w-px whitespace-nowrap align-top text-left font-semibold text-slate-500 dark:text-slate-400 pl-3 pr-2 py-2">${esc(label)}</th>
+                            <td class="align-top text-slate-800 dark:text-slate-100 break-words pl-2 pr-3 py-2">${html}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
     `;
 
     const urlBtn = document.getElementById("courseModalUrl");
@@ -976,8 +984,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (next === currentPage) return;
         currentPage = next;
         runSearch(false);
-
-        if (scrollTop) window.scrollTo({top: 0, behavior: "smooth"});
     };
 
     document.getElementById("paginationTop")    .addEventListener("click", handlePaginationClick(false));
