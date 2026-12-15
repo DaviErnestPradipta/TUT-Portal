@@ -17,13 +17,14 @@ DAY_TO_CODE = {
     "日": "SU",
 }
 
-UNICODE_ROMAN_MAP   = {"Ⅰ": "1", "Ⅱ": "2", "Ⅲ": "3", "Ⅳ": "4", "Ⅴ": "5", "ⅰ": "1", "ⅱ": "2", "ⅲ": "3", "ⅳ": "4", "ⅴ": "5"}
-ASCII_ROMAN_MAP     = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}
-FULLWIDTH_DIGITS    = str.maketrans("０１２３４５６７８９", "0123456789")
+UNICODE_ROMAN_MAP       = {"Ⅰ": "1", "Ⅱ": "2", "Ⅲ": "3", "Ⅳ": "4", "Ⅴ": "5", "ⅰ": "1", "ⅱ": "2", "ⅲ": "3", "ⅳ": "4", "ⅴ": "5"}
+ASCII_ROMAN_MAP         = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}
+FULLWIDTH_DIGITS        = str.maketrans("０１２３４５６７８９", "0123456789")
+FULLWIDTH_ROMAN_LETTERS = str.maketrans("ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
 FULLWIDTH_TO_HALFWIDTH = str.maketrans({
     "０": "0", "１": "1", "２": "2", "３": "3", "４": "4", "５": "5", "６": "6", "７": "7", "８": "8", "９": "9",
-    "／": "/", "－": "-", "〜": "~", "～": "~", "ー": "-", "（": "(", "）": ")", "，": ",", " ": " ",
+    "／": "/", "－": "-", "〜": "~", "～": "~", "ー": "-", "（": "(", "）": ")", "，": ",", " ": " "
 })
 
 def blank_if_none(val):
@@ -48,13 +49,33 @@ def parse_credits(val):
     m = re.search(r"\d+(?:\.\d+)?", str(val).translate(FULLWIDTH_TO_HALFWIDTH))
     return float(m.group(0)) if m else None
 
-def roman_to_arabic(text):
+def roman_to_arabic(text, pad_after_ascii: bool = True):
     cleaned = blank_if_none(text)
     if not cleaned: return ""
 
-    out     = "".join(UNICODE_ROMAN_MAP.get(ch, ch) for ch in cleaned)
+    roman_chars = "".join(UNICODE_ROMAN_MAP.keys())
+    spaced      = re.sub(rf"(?<=[A-Za-z0-9])([{roman_chars}])", r" \1", cleaned)
+
+    if pad_after_ascii: spaced  = re.sub(rf"([{roman_chars}])(?=[0-9])", r"\1 ", spaced)
+
+    out     = "".join(UNICODE_ROMAN_MAP.get(ch, ch) for ch in spaced)
     pattern = r"\b(?:" + "|".join(ASCII_ROMAN_MAP.keys()) + r")\b"
     out     = re.sub(pattern, lambda m: ASCII_ROMAN_MAP[m.group(0)], out)
+
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+def clean_title(text, is_ja: bool = False):
+    cleaned = blank_if_none(text)
+    if not cleaned: return ""
+
+    if is_ja: cleaned = cleaned.translate(FULLWIDTH_DIGITS).translate(FULLWIDTH_ROMAN_LETTERS)
+
+    out = roman_to_arabic(cleaned, pad_after_ascii = not is_ja)
+    if not out: return ""
+
+    out = re.sub(r"(?<=\S)\(", " (", out)
+    out = re.sub(r"\bR\s*&\s*D\b", "R&D", out)
+    out = out.replace(" & ", " and ")
 
     return re.sub(r"\s{2,}", " ", out).strip()
 
@@ -232,8 +253,8 @@ def clean(src_db: Path = SRC_DB, out_db: Path = OUT_DB) -> None:
 
     for row in rows:
         course_year                                     = parse_int                     (row["lct_year"])
-        title_ja                                        = roman_to_arabic               (row["title_ja"])
-        title_en                                        = roman_to_arabic               (row["title_en"])
+        title_ja                                        = clean_title                   (row["title_ja"], is_ja = True)
+        title_en                                        = clean_title                   (row["title_en"], is_ja = False)
         staff_ja, staff_en                              = clean_staff                   (row["staff_ja"], row["staff_en"])
         q_start, q_end                                  = parse_term_quarters           (row["term"])
         day_period                                      = parse_day_period              (row["day_period"])
