@@ -111,28 +111,24 @@
             <div class="flex flex-col sm:flex-row gap-2">
                 <div class="relative flex-1">
                     <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none"></i>
-                    <input id="searchInput" type="search" autocomplete="off"
+                    <input id="searchInput" type="text" autocomplete="off"
                            class="w-full h-10 pl-9 pr-9 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-tut-500 focus:bg-white dark:focus:bg-slate-800 transition"
                            placeholder="科目名・科目コード・担当教員で検索...">
                     <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="クリア">
                         <i class="ph ph-x-circle text-lg"></i>
                     </button>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button id="toggleFiltersBtn" type="button"
-                            class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-                        <i class="ph ph-faders text-base"></i>
-                        <span data-translate="syl_filters">詳細フィルタ</span>
-                        <span id="activeFilterCount" class="hidden px-1.5 py-0.5 rounded-full bg-tut-600 text-white text-[10px] font-bold leading-none"></span>
-                    </button>
-                    <button id="resetFiltersBtn" type="button"
-                            class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-semibold flex items-center gap-1 transition">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <select id="sortSelect" aria-label="並び替え"
+                            class="h-10 px-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-tut-500 transition"></select>
+                    <button id="sortDirBtn" type="button" title="昇順 / 降順" aria-label="昇順 / 降順"
+                            class="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center transition shrink-0">▲</button>
+                    <button id="resetFiltersBtn" type="button" title="リセット" aria-label="リセット"
+                            class="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition shrink-0">
                         <i class="ph ph-arrow-counter-clockwise text-base"></i>
-                        <span data-translate="syl_reset">リセット</span>
                     </button>
                 </div>
             </div>
-
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <label class="flex flex-col gap-1">
                     <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_year">開講年度</span>
@@ -151,8 +147,7 @@
                     <select id="filterLanguage" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
                 </label>
             </div>
-
-            <div id="advancedFilters" class="hidden pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
                 <label class="flex flex-col gap-1 col-span-2">
                     <span class="font-semibold text-slate-600 dark:text-slate-300" data-translate="syl_department">課程・専攻</span>
                     <select id="filterDepartment" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
@@ -174,20 +169,11 @@
                     <select id="filterGrade" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
                 </label>
             </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
-                <div id="resultSummary" class="font-semibold text-slate-600 dark:text-slate-300 tabular-nums"></div>
-                <div class="flex items-center gap-1.5">
-                    <label for="sortSelect" class="text-slate-500 dark:text-slate-400 font-medium" data-translate="syl_sort">並び替え</label>
-                    <select id="sortSelect" class="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-tut-500"></select>
-                </div>
-            </div>
-
+            <div id="paginationTop" class="hidden flex items-center justify-center gap-1 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs"></div>
             <div id="statusBanner" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                 <i class="ph ph-spinner-gap animate-spin text-2xl text-tut-600 dark:text-cyan-400"></i>
                 <p class="mt-2 font-medium" data-translate="syl_loading">データベースを読み込み中...</p>
             </div>
-
             <div id="dbFallbackPicker" class="hidden py-6 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 text-center space-y-2 text-xs">
                 <p id="dbErrorText" class="text-red-600 dark:text-red-400 font-semibold"></p>
                 <p class="text-slate-500 dark:text-slate-400" data-translate="syl_fallback_hint">ローカルファイルとして開いている場合は、clean.db を選択して読み込むこともできます。</p>
@@ -197,20 +183,8 @@
                     <input id="dbFileInput" type="file" accept=".db,.sqlite,.sqlite3" class="hidden">
                 </label>
             </div>
-
             <div id="resultsContainer" class="hidden grid grid-cols-1 md:grid-cols-2 gap-2"></div>
-
-            <div id="paginationBar" class="hidden flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
-                <button id="prevPageBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-semibold flex items-center gap-1 transition">
-                    <i class="ph ph-caret-left"></i>
-                    <span data-translate="syl_prev">前へ</span>
-                </button>
-                <span id="pageIndicator" class="font-semibold text-slate-600 dark:text-slate-300 tabular-nums"></span>
-                <button id="nextPageBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-semibold flex items-center gap-1 transition">
-                    <span data-translate="syl_next">次へ</span>
-                    <i class="ph ph-caret-right"></i>
-                </button>
-            </div>
+            <div id="paginationBottom" class="hidden flex items-center justify-center gap-1 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs"></div>
         </section>
     </main>
     <footer class="hidden sm:block mt-auto bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-2 text-xs text-slate-500 text-center">

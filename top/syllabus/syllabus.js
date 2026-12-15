@@ -29,13 +29,15 @@ const SYLLABUS_TRANSLATIONS = {
         syl_prev                : "前へ",
         syl_next                : "次へ",
         syl_page_info           : "{page} / {pages} ページ",
-        syl_sort_code           : "科目コード順",
-        syl_sort_title          : "科目名順",
-        syl_sort_year_desc      : "年度（新しい順）",
-        syl_sort_credits_desc   : "単位数（多い順）",
+        syl_sort_code           : "科目コード",
+        syl_sort_title          : "科目名",
+        syl_sort_year           : "開講年度",
+        syl_sort_credits        : "単位数",
+        syl_sort_asc            : "昇順",
+        syl_sort_desc           : "降順",
         syl_credits_unit        : "単位",
         syl_open_official       : "公式シラバスを開く",
-        syl_q_full              : "通年 (Q1–Q4)",
+        syl_q_full              : "通年",
         syl_q_none              : "未設定",
         syl_day_MO              : "月曜",
         syl_day_TU              : "火曜",
@@ -101,11 +103,14 @@ const SYLLABUS_TRANSLATIONS = {
         syl_page_info           : "Page {page} of {pages}",
         syl_sort_code           : "Course Code",
         syl_sort_title          : "Course Title",
-        syl_sort_year_desc      : "Year (Newest)",
-        syl_sort_credits_desc   : "Credits (High to Low)",
-        syl_credits_unit        : "cr",
+        syl_sort_year           : "Year",
+        syl_sort_credits        : "Credits",
+        syl_sort_asc            : "Ascending",
+        syl_sort_desc           : "Descending",
+        syl_credit_singular     : "credit",
+        syl_credits_unit        : "credits",
         syl_open_official       : "Open Official Syllabus",
-        syl_q_full              : "Full Year (Q1–Q4)",
+        syl_q_full              : "Full Year",
         syl_q_none              : "Unspecified",
         syl_day_MO              : "Monday",
         syl_day_TU              : "Tuesday",
@@ -168,6 +173,8 @@ const LANGUAGE_MAP = {
 let db = null;
 let sqlModule = null;
 let currentPage = 1;
+let totalPages = 1;
+let sortDir = "ASC";
 let lastCourses = [];
 let activeCourse = null;
 let filterOptions = {years: [], faculties: [], requiredTypes: [], languages: [], departments: []};
@@ -253,7 +260,11 @@ function formatSchedule(dayPeriodRaw) {
 function formatCredits(credits) {
     if (credits == null) return t("syl_unspecified");
     const num = Number.isInteger(credits) ? String(credits) : String(credits);
-    return currentLang === "EN" ? `${num} ${t("syl_credits_unit")}` : `${num}${t("syl_credits_unit")}`;
+    if (currentLang === "EN") {
+        const unit = credits === 1 ? t("syl_credit_singular") : t("syl_credits_unit");
+        return `${num} ${unit}`;
+    }
+    return `${num}${t("syl_credits_unit")}`;
 }
 
 function formatStaff(course) {
@@ -376,15 +387,27 @@ function refreshFilterDropdowns(preserveSelection = true) {
     populateSelect(
         sortEl,
         [
-            {value: "code_asc", label: t("syl_sort_code")},
-            {value: "title_asc", label: t("syl_sort_title")},
-            {value: "year_desc", label: t("syl_sort_year_desc")},
-            {value: "credits_desc", label: t("syl_sort_credits_desc")}
+            {value: "code", label: t("syl_sort_code")},
+            {value: "title", label: t("syl_sort_title")},
+            {value: "year", label: t("syl_sort_year")},
+            {value: "credits", label: t("syl_sort_credits")}
         ],
-        preserveSelection ? sortEl.value : "code_asc"
+        preserveSelection ? sortEl.value : "code"
     );
 
     document.getElementById("searchInput").placeholder = t("syl_search_placeholder");
+    const resetBtn = document.getElementById("resetFiltersBtn");
+    resetBtn.title = t("syl_reset");
+    resetBtn.setAttribute("aria-label", t("syl_reset"));
+    updateSortDirButton();
+}
+
+function updateSortDirButton() {
+    const btn = document.getElementById("sortDirBtn");
+    const label = sortDir === "ASC" ? t("syl_sort_asc") : t("syl_sort_desc");
+    btn.textContent = sortDir === "ASC" ? "▲" : "▼";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
 }
 
 function loadFilterMetadata() {
@@ -404,14 +427,6 @@ function loadFilterMetadata() {
     filterOptions.departments = [...deptSet].sort((a, b) => a.localeCompare(b, "ja"));
 
     refreshFilterDropdowns(false);
-}
-
-function updateActiveFilterBadge() {
-    const advancedIds = ["filterDepartment", "filterQuarter", "filterDay", "filterPeriod", "filterGrade"];
-    const count = advancedIds.filter(id => document.getElementById(id).value !== "").length;
-    const badge = document.getElementById("activeFilterCount");
-    badge.textContent = String(count);
-    badge.classList.toggle("hidden", count === 0);
 }
 
 function buildWhereClause() {
@@ -507,32 +522,31 @@ function buildWhereClause() {
 
 function getOrderByClause() {
     const sort = document.getElementById("sortSelect").value;
-    if (sort === "title_asc") {
+    const dir = sortDir === "DESC" ? "DESC" : "ASC";
+    if (sort === "title") {
         return currentLang === "EN"
-            ? "ORDER BY COALESCE(NULLIF(title_en, ''), title_ja) ASC, course_year DESC"
-            : "ORDER BY COALESCE(NULLIF(title_ja, ''), title_en) ASC, course_year DESC";
+            ? `ORDER BY COALESCE(NULLIF(title_en, ''), title_ja) ${dir}, course_year DESC`
+            : `ORDER BY COALESCE(NULLIF(title_ja, ''), title_en) ${dir}, course_year DESC`;
     }
-    if (sort === "year_desc") {
-        return "ORDER BY course_year DESC, course_code ASC";
+    if (sort === "year") {
+        return `ORDER BY course_year ${dir}, course_code ASC`;
     }
-    if (sort === "credits_desc") {
-        return "ORDER BY credits DESC, course_code ASC";
+    if (sort === "credits") {
+        return `ORDER BY credits ${dir}, course_code ASC`;
     }
-    return "ORDER BY course_code ASC, course_year DESC";
+    return `ORDER BY course_code ${dir}, course_year DESC`;
 }
 
 function runSearch(resetPage = true) {
     if (!db) return;
     if (resetPage) currentPage = 1;
 
-    updateActiveFilterBadge();
-
     const searchVal = document.getElementById("searchInput").value;
     document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchVal);
 
     const {clause, params} = buildWhereClause();
     const total = queryScalar(`SELECT COUNT(*) FROM courses ${clause}`, params);
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (currentPage > totalPages) currentPage = totalPages;
 
     const offset = (currentPage - 1) * PAGE_SIZE;
@@ -542,7 +556,7 @@ function runSearch(resetPage = true) {
         [...params, PAGE_SIZE, offset]
     );
 
-    renderResults(total, totalPages, offset);
+    renderResults(total, totalPages);
 }
 
 function renderCourseCard(course, idx) {
@@ -563,7 +577,7 @@ function renderCourseCard(course, idx) {
                     <span class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">${esc(course.course_year)}</span>
                     ${course.required_type ? `<span class="px-1.5 py-0.5 rounded border ${reqInfo ? reqInfo.cls : 'bg-slate-100 text-slate-700 border-slate-200'}">${esc(labelRequired(course.required_type))}</span>` : ""}
                     ${course.language ? `<span class="px-1.5 py-0.5 rounded border ${langInfo ? langInfo.cls : 'bg-slate-100 text-slate-700 border-slate-200'}">${esc(labelLanguage(course.language))}</span>` : ""}
-                    <span class="ml-auto px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 tabular-nums">${esc(formatCredits(course.credits))}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 tabular-nums">${esc(formatCredits(course.credits))}</span>
                 </div>
                 <div class="font-bold text-sm text-slate-900 dark:text-white leading-snug">${esc(primary)}</div>
                 ${secondary ? `<div class="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">${esc(secondary)}</div>` : ""}
@@ -590,16 +604,33 @@ function renderCourseCard(course, idx) {
     `;
 }
 
-function renderResults(total, totalPages, offset) {
-    const summaryEl = document.getElementById("resultSummary");
+function renderPaginationHTML(pages) {
+    const isFirst = currentPage <= 1;
+    const isLast = currentPage >= pages;
+    const btnCls = "h-8 min-w-8 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none font-bold flex items-center justify-center transition";
+    const pageTitle = t("syl_page_info")
+        .replace("{page}", String(currentPage))
+        .replace("{pages}", String(pages));
+
+    return `
+        <button type="button" data-page-action="first" ${isFirst ? "disabled" : ""} class="${btnCls}" aria-label="First page">◀◀</button>
+        <button type="button" data-page-action="prev" ${isFirst ? "disabled" : ""} class="${btnCls}" aria-label="Previous page">◀</button>
+        <span class="h-8 min-w-8 px-2.5 rounded-lg border border-tut-600 bg-tut-600 text-white font-bold flex items-center justify-center tabular-nums" title="${esc(pageTitle)}">${currentPage}</span>
+        <button type="button" data-page-action="next" ${isLast ? "disabled" : ""} class="${btnCls}" aria-label="Next page">▶</button>
+        <button type="button" data-page-action="last" ${isLast ? "disabled" : ""} class="${btnCls}" aria-label="Last page">▶▶</button>
+    `;
+}
+
+function renderResults(total, pages) {
     const container = document.getElementById("resultsContainer");
     const statusBanner = document.getElementById("statusBanner");
-    const paginationBar = document.getElementById("paginationBar");
+    const paginationTop = document.getElementById("paginationTop");
+    const paginationBottom = document.getElementById("paginationBottom");
 
     if (total === 0) {
-        summaryEl.textContent = t("syl_results_zero");
         container.classList.add("hidden");
-        paginationBar.classList.add("hidden");
+        paginationTop.classList.add("hidden");
+        paginationBottom.classList.add("hidden");
         statusBanner.classList.remove("hidden");
         statusBanner.innerHTML = `
             <i class="ph ph-magnifying-glass text-3xl text-slate-400"></i>
@@ -608,23 +639,15 @@ function renderResults(total, totalPages, offset) {
         return;
     }
 
-    const from = offset + 1;
-    const to = Math.min(offset + lastCourses.length, total);
-    summaryEl.textContent = t("syl_results_count")
-        .replace("{total}", total.toLocaleString())
-        .replace("{from}", from.toLocaleString())
-        .replace("{to}", to.toLocaleString());
-
     statusBanner.classList.add("hidden");
     container.classList.remove("hidden");
     container.innerHTML = lastCourses.map((c, idx) => renderCourseCard(c, idx)).join("");
 
-    paginationBar.classList.toggle("hidden", totalPages <= 1);
-    document.getElementById("prevPageBtn").disabled = currentPage <= 1;
-    document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
-    document.getElementById("pageIndicator").textContent = t("syl_page_info")
-        .replace("{page}", String(currentPage))
-        .replace("{pages}", String(totalPages));
+    const navHtml = renderPaginationHTML(pages);
+    paginationTop.innerHTML = navHtml;
+    paginationBottom.innerHTML = navHtml;
+    paginationTop.classList.remove("hidden");
+    paginationBottom.classList.remove("hidden");
 }
 
 function openCourseModal(course) {
@@ -730,8 +753,10 @@ document.addEventListener("DOMContentLoaded", () => {
         runSearch(true);
     });
 
-    document.getElementById("toggleFiltersBtn").addEventListener("click", () => {
-        document.getElementById("advancedFilters").classList.toggle("hidden");
+    document.getElementById("sortDirBtn").addEventListener("click", () => {
+        sortDir = sortDir === "ASC" ? "DESC" : "ASC";
+        updateSortDirButton();
+        runSearch(true);
     });
 
     document.getElementById("resetFiltersBtn").addEventListener("click", () => {
@@ -745,7 +770,9 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("filterDay").value = "";
         document.getElementById("filterPeriod").value = "";
         document.getElementById("filterGrade").value = "";
-        document.getElementById("sortSelect").value = "code_asc";
+        document.getElementById("sortSelect").value = "code";
+        sortDir = "ASC";
+        updateSortDirButton();
         runSearch(true);
     });
 
@@ -757,19 +784,23 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById(id).addEventListener("change", () => runSearch(true));
     });
 
-    document.getElementById("prevPageBtn").addEventListener("click", () => {
-        if (currentPage > 1) {
-            currentPage -= 1;
-            runSearch(false);
-            window.scrollTo({top: 0, behavior: "smooth"});
-        }
-    });
-
-    document.getElementById("nextPageBtn").addEventListener("click", () => {
-        currentPage += 1;
+    const handlePaginationClick = (scrollTop) => (e) => {
+        const btn = e.target.closest("[data-page-action]");
+        if (!btn || btn.disabled) return;
+        const action = btn.getAttribute("data-page-action");
+        let next = currentPage;
+        if (action === "first") next = 1;
+        else if (action === "prev") next = Math.max(1, currentPage - 1);
+        else if (action === "next") next = Math.min(totalPages, currentPage + 1);
+        else if (action === "last") next = totalPages;
+        if (next === currentPage) return;
+        currentPage = next;
         runSearch(false);
-        window.scrollTo({top: 0, behavior: "smooth"});
-    });
+        if (scrollTop) window.scrollTo({top: 0, behavior: "smooth"});
+    };
+
+    document.getElementById("paginationTop").addEventListener("click", handlePaginationClick(false));
+    document.getElementById("paginationBottom").addEventListener("click", handlePaginationClick(true));
 
     document.getElementById("resultsContainer").addEventListener("click", (e) => {
         const card = e.target.closest("[data-course-idx]");
