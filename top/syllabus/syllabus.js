@@ -195,15 +195,16 @@ const CARD_UNHELPFUL_VALUES = new Set(["未設定", "Unspecified", "複数名", 
 const CUSTOM_SELECT_IDS     = ["sortSelect", "filterYear", "filterQuarter", "filterDay", "filterPeriod", "filterFaculty", "filterDepartment", "filterGrade", "filterRequired", "filterLanguage"];
 const customSelects         = new Map();
 
-let db              = null;
-let sqlModule       = null;
-let currentPage     = 1;
-let totalPages      = 1;
-let sortDir         = "ASC";
-let lastCourses     = [];
-let activeCourse    = null;
-let filterOptions   = {years: [], faculties: [], requiredTypes: [], languages: [], departments: []};
-let searchTimer     = null;
+let db                      = null;
+let sqlModule               = null;
+let currentPage             = 1;
+let totalPages              = 1;
+let sortDir                 = "ASC";
+let lastCourses             = [];
+let activeCourse            = null;
+let filterOptions           = {years: [], faculties: [], requiredTypes: [], languages: [], departments: []};
+let searchTimer             = null;
+let handledInitialParams    = false;
 
 function parseJsonArray(raw) {
     if (!raw) return [];
@@ -939,14 +940,43 @@ function closeCourseModal() {
     document.getElementById("courseModal")?.classList.add("hidden");
 }
 
+function applyInitialUrlParams() {
+    if (handledInitialParams) return;
+    handledInitialParams = true;
+
+    const params    = new URLSearchParams(window.location.search);
+    const code      = params.get("code")?.trim();
+    const year      = params.get("year")?.trim();
+
+    if (!code) {
+        runSearch(true);
+        return;
+    }
+
+    const searchInput   = document.getElementById("searchInput");
+    const yearEl        = document.getElementById("filterYear");
+    const targetYear    = year && /^\d{4}$/.test(year) ? Number(year) : 2026;
+    const exact         = queryAll("SELECT * FROM courses WHERE LOWER(course_code) = LOWER(?) ORDER BY (course_year = ?) DESC, course_year DESC LIMIT 1", [code, targetYear])[0];
+    searchInput.value   = exact ? exact.course_code : code;
+    const desiredYear   = exact?.course_year != null ? String(exact.course_year) : (year || "");
+
+    if (desiredYear && filterOptions.years.map(String).includes(desiredYear)) {
+        yearEl.value = desiredYear;
+        syncCustomSelect(yearEl);
+    }
+
+    runSearch(true);
+    if (exact) openCourseModal(exact);
+}
+
 function initDatabaseFromBuffer(arrayBuffer) {
     if (db) db.close();
 
     db = new sqlModule.Database(new Uint8Array(arrayBuffer));
     document.getElementById("dbFallbackPicker").classList.add("hidden");
 
-    loadFilterMetadata  ();
-    runSearch           (true);
+    loadFilterMetadata      ();
+    applyInitialUrlParams   ();
 }
 
 async function initSyllabus() {

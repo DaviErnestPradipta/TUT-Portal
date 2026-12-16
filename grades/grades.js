@@ -8,24 +8,26 @@ const GRADE_STYLES = {
     'N': 'bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600'
 };
 
-const GRADES = [
-    {id: 'B1042503b', term: '26H1', credits: 1, grade: 'S', category: 'com', name: '技術者倫理'},
-    {id: 'M20230260', term: '26H2', credits: 2, grade: 'P', category: 'com', name: 'マーケティング論'},
-    {id: 'B1033038b', term: '26H1', credits: 1, grade: 'B', category: 'com', name: 'English Presentation II'},
-    {id: 'M20230240', term: '26H1', credits: 2, grade: 'C', category: 'com', name: '経営戦略論'},
-    {id: 'M20330580', term: '26H2', credits: 2, grade: 'P', category: 'com', name: 'Culture and Communication I'},
-    {id: 'S23630010', term: '26AY', credits: 1, grade: 'N', category: 'maj', name: '情報・知能工学大学院特別講義I'},
-    {id: 'S23630020', term: '26AY', credits: 1, grade: 'N', category: 'maj', name: '情報・知能工学大学院特別講義II'},
-    {id: 'M23610030', term: '26AY', credits: 6, grade: 'N', category: 'maj', name: '情報・知能工学特別研究'},
-    {id: 'M23630340', term: '26H1', credits: 2, grade: 'A', category: 'maj', name: '知能情報処理特論'},
-    {id: 'M23630450', term: '26H2', credits: 2, grade: 'N', category: 'maj', name: '高度専門人材育成訓練演習開発演習型'},
-    {id: 'M23630360', term: '26Q3', credits: 1, grade: 'P', category: 'maj', name: 'X Reality and Psychology I'},
-    {id: 'B13630310', term: '26H1', credits: 2, grade: 'S', category: 'cou', name: 'ヒューマン情報処理'},
-    {id: 'B13630150', term: '26H1', credits: 2, grade: 'A', category: 'cou', name: '機械学習・パターン認識論'},
-    {id: 'M23620090', term: '26H2', credits: 1, grade: 'P', category: 'cou', name: 'Human Sensation and Perception I'},
-    {id: 'M23620100', term: '26H2', credits: 1, grade: 'P', category: 'cou', name: '計算知能システム'},
-    {id: 'M23622140', term: '26Q3', credits: 1, grade: 'P', category: 'cou', name: 'Data Science and Analysis I'}
+const GRADE_RECORDS = [
+    {id: 'B1042503b', term: '26H1', grade: 'S'},
+    {id: 'M20230260', term: '26H2', grade: 'P'},
+    {id: 'B1033038b', term: '26H1', grade: 'B'},
+    {id: 'M20230240', term: '26H1', grade: 'C'},
+    {id: 'M20330580', term: '26H2', grade: 'P'},
+    {id: 'S23630010', term: '26AY', grade: 'N'},
+    {id: 'S23630020', term: '26AY', grade: 'N'},
+    {id: 'M23610030', term: '26AY', grade: 'N'},
+    {id: 'M23630340', term: '26H1', grade: 'A'},
+    {id: 'M23630450', term: '26H2', grade: 'N'},
+    {id: 'M23630360', term: '26Q3', grade: 'P'},
+    {id: 'B13630310', term: '26H1', grade: 'S'},
+    {id: 'B13630150', term: '26H1', grade: 'A'},
+    {id: 'M23620090', term: '26H2', grade: 'P'},
+    {id: 'M23620100', term: '26H2', grade: 'P'},
+    {id: 'M23622140', term: '26Q3', grade: 'P'}
 ];
+
+let GRADES = [];
 
 const REQUIRED_BY_CATEGORY  = {com: 6, maj: 12, cou: 4};
 const GRADE_POINTS          = {'S': 4, 'A': 3, 'B': 2, 'C': 1, 'F': 0};
@@ -115,14 +117,14 @@ function renderGradeTable() {
         const cardStyle     = CATEGORIES[g.category]?.badgeClasses || 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700';
         const pillStyle     = GRADE_STYLES[g.grade];
         const pillText      = `${g.grade}${g.credits}`;
-        const formattedName = esc(g.name).replace(/\n/g, '<br class="sm:hidden">');
-        const syllabusUrl   = `${BASE_URL}${encodeURIComponent(g.id)}`;
+        const formattedName = esc(getCourseTitle(g));
+        const syllabusUrl   = getSyllabusEntryUrl(g.id, g.year);
 
         return `
             <div class="${cardStyle} border rounded-xl pl-2 pr-1 py-1 shadow-xs grid grid-cols-[auto_1fr_auto] gap-x-2 items-center text-left">
                 <div class="text-[12px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">${esc(g.term)}</div>
                 <div class="min-w-0 font-bold text-[12px] text-slate-800 dark:text-slate-100 leading-snug">
-                    <a href="${syllabusUrl}" target="_blank" rel="noopener noreferrer" class="hover:underline">${formattedName}</a>
+                    <a href="${esc(syllabusUrl)}" class="hover:underline">${formattedName}</a>
                 </div>
                 <div class="text-right whitespace-nowrap">
                     <span class="inline-flex items-center justify-center w-8 h-6 rounded-full text-[12px] font-bold tabular-nums ml-2 ${pillStyle}">${esc(pillText)}</span>
@@ -137,9 +139,48 @@ function renderAll() {
     renderGradeTable    ();
 }
 
-function init() {
-    renderAll();
+function termToYear(term) {
+    const m = /^(\d{2})/.exec(String(term || ''));
+    return m ? 2000 + Number(m[1]) : TIMETABLE_YEAR;
+}
+
+async function init() {
     document.addEventListener('langchange', renderAll);
+
+    try {
+        const courseMap = await fetchCoursesByCodes(GRADE_RECORDS);
+
+        GRADES = GRADE_RECORDS.map(rec => {
+            const targetYear    = rec.year ?? termToYear(rec.term);
+            const row           = lookupCourseRow(courseMap, rec.id, targetYear);
+
+            return {
+                id          : rec.id,
+                term        : rec.term,
+                year        : row?.course_year  ?? targetYear,
+                grade       : rec.grade,
+                credits     : row?.credits      ?? 0,
+                category    : rec.category  || inferCourseCategory(row),
+                title_ja    : row?.title_ja || rec.id,
+                title_en    : row?.title_en || ''
+            };
+        });
+    } catch (err) {
+        console.error('Failed to build grades from clean.db:', err);
+
+        GRADES = GRADE_RECORDS.map(rec => ({
+            id          : rec.id,
+            term        : rec.term,
+            year        : rec.year ?? termToYear(rec.term),
+            grade       : rec.grade,
+            credits     : 0,
+            category    : rec.category || 'maj',
+            title_ja    : rec.id,
+            title_en    : ''
+        }));
+    }
+
+    renderAll();
 }
 
 init();

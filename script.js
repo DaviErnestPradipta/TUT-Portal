@@ -1,4 +1,7 @@
-const BASE_URL = "https://kyomu.office.tut.ac.jp/Portal/Public/Syllabus/DetailMain.aspx?lct_year=2026&lct_cd=";
+const SITE_ROOT                 = document.currentScript ? new URL('./', document.currentScript.src).href : new URL('./', window.location.href).href;
+const SYLLABUS_SQL_WASM_BASE    = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+const SYLLABUS_DB_URL           = new URL("top/syllabus/database/clean.db", SITE_ROOT).href;
+const TIMETABLE_YEAR            = 2026;
 
 const DAYS = [
     {key: "mon", labelKey: "day_mon", attDay: 1},
@@ -36,101 +39,24 @@ const CATEGORIES = {
     }
 };
 
-const COURSES = [
-    {
-        id          : "M23620100",
-        title       : "計算知能<br>システム",
-        room        : "F1-103",
-        category    : "cou",
-        day         : "wed",
-        period      : 1,
-        span        : 1,
-        attStart    : 530,
-        attEnd      : 620
-    }, {
-        id          : "M20330580",
-        title       : "Culture and <br>Communication I",
-        room        : "A-207",
-        category    : "com",
-        day         : "thu",
-        period      : 1,
-        span        : 1,
-        attStart    : 490,
-        attEnd      : 650
-    }, {
-        id          : "M23622140",
-        title       : "Data Science <br>and Analysis I",
-        room        : "A-108",
-        category    : "cou",
-        day         : "mon",
-        period      : 2,
-        span        : 1,
-        attStart    : 600,
-        attEnd      : 750
-    }, {
-        id          : "M20230260",
-        title       : "マーケティング論",
-        room        : "A1-201",
-        category    : "com",
-        day         : "wed",
-        period      : 2,
-        span        : 1,
-        attStart    : 630,
-        attEnd      : 720
-    }, {
-        id          : "M23630360",
-        title       : "X Reality and <br>Psychology",
-        room        : "A1-301",
-        category    : "maj",
-        day         : "thu",
-        period      : 2,
-        span        : 1,
-        attStart    : 600,
-        attEnd      : 750
-    }, {
-        id          : "S23630020",
-        title       : "情報・知能工学<br>大学院特別講義II",
-        room        : "A2-201",
-        category    : "maj",
-        day         : "wed",
-        period      : 3,
-        span        : 3,
-        attStart    : 750,
-        attEnd      : 1100
-    }, {
-        id          : "M23630450",
-        title       : "高度専門人材育成<br>訓練演習開発演習型",
-        room        : "A2-101",
-        category    : "maj",
-        day         : "mon",
-        period      : 4,
-        span        : 2,
-        attStart    : 850,
-        attEnd      : 1100
-    }, {
-        id          : "M23620090",
-        title       : "Human Sensation <br>and Perception I",
-        room        : "A1-201",
-        category    : "cou",
-        day         : "tue",
-        period      : 4,
-        span        : 1,
-        attStart    : 880,
-        attEnd      : 970
-    }
+const DAY_CODE_TO_KEY = {MO: "mon", TU: "tue", WE: "wed", TH: "thu", FR: "fri"};
+
+const TIMETABLE_COURSES = [
+    {id: "M23620100", room: "F1-103"},
+    {id: "M20330580", room: "A-207"},
+    {id: "M23622140", room: "A-108"},
+    {id: "M20230260", room: "A1-201"},
+    {id: "M23630360", room: "A1-301"},
+    {id: "M23630450", room: "A2-101"},
+    {id: "M23620090", room: "A1-201"},
+    {id: "S23630010"},
+    {id: "S23630020"},
+    {id: "M23610030"}
 ];
 
-const EXTRA_COURSES = [
-    {
-        id          : "S23630010",
-        title       : "情報・知能工学<br>大学院特別講義I",
-        category    : "maj"
-    }, {
-        id          : "M23610030",
-        title       : "情報・知能工学<br>特別研究",
-        category    : "maj"
-    }
-];
+let COURSES         = [];
+let EXTRA_COURSES   = [];
+let syllabusDbReady = null;
 
 const TRANSLATIONS = {
     JP: {
@@ -196,6 +122,174 @@ function registerTranslations(dict) {
 
 function t(key) {return TRANSLATIONS[currentLang]?.[key] ?? TRANSLATIONS.JP[key] ?? key}
 function esc(s) {return String(s).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]))}
+
+function getSyllabusEntryUrl(courseCode, courseYear = null) {
+    const url = new URL("top/syllabus/syllabus.html", SITE_ROOT);
+    url.searchParams.set("code", courseCode);
+
+    if (courseYear != null) url.searchParams.set("year", String(courseYear));
+    return url.href;
+}
+
+function getCourseTitle(course) {
+    if (!course) return "";
+
+    const ja = course.title_ja || "";
+    const en = course.title_en || "";
+
+    return currentLang === "EN" ? (en || ja || course.id || "") : (ja || en || course.id || "");
+}
+
+function inferCourseCategory(course) {
+    if (!course) return "maj";
+    if (course.level_1 === "一般基礎") return "com";
+    if (course.level_2 === "学部") return "cou";
+    if (/^[A-Z]\d{3}2/.test(course.course_code || "")) return "cou";
+
+    return "maj";
+}
+
+function loadSyllabusDb() {
+    if (syllabusDbReady) return syllabusDbReady;
+
+    syllabusDbReady = (async () => {
+        if (typeof initSqlJs !== "function") throw new Error("sql.js is not loaded");
+        const SQL = await initSqlJs({locateFile: file => `${SYLLABUS_SQL_WASM_BASE}${file}`});
+
+        const response = await fetch(SYLLABUS_DB_URL);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const buffer = await response.arrayBuffer();
+        return new SQL.Database(new Uint8Array(buffer));
+    })();
+
+    return syllabusDbReady;
+}
+
+async function fetchCoursesByCodes(entries) {
+    const codes = [...new Set(entries.map(e => String(typeof e === "string" ? e : e.id).toLowerCase()))];
+    const byKey = new Map();
+
+    if (!codes.length) return byKey;
+
+    const database      = await loadSyllabusDb();
+    const placeholders  = codes.map(() => "?").join(", ");
+    const stmt          = database.prepare(`SELECT * FROM courses WHERE LOWER(course_code) IN (${placeholders}) ORDER BY course_year DESC`);
+
+    try {
+        stmt.bind(codes);
+
+        while (stmt.step()) {
+            const row   = stmt.getAsObject();
+            const code  = String(row.course_code || "").toLowerCase();
+
+            if (!byKey.has(code))           byKey.set(code, row);
+            if (row.course_year != null)    byKey.set(`${code}@${row.course_year}`, row);
+        }
+    } finally {stmt.free()}
+
+    return byKey;
+}
+
+function lookupCourseRow(courseMap, code, year = null) {
+    const key = String(code || "").toLowerCase();
+    return (year != null ? courseMap.get(`${key}@${year}`) : null) || courseMap.get(key) || null;
+}
+
+function parseTimetableSlots(dayPeriodRaw) {
+    if (!dayPeriodRaw) return [];
+    let rawSlots = [];
+
+    try {
+        const parsed = JSON.parse(dayPeriodRaw);
+        if (Array.isArray(parsed)) rawSlots = parsed;
+    } catch {return []}
+
+    const byDay = new Map();
+
+    for (const slot of rawSlots) {
+        const m = /^(MO|TU|WE|TH|FR)(\d+)$/.exec(slot);
+        if (!m) continue;
+
+        const dayKey = DAY_CODE_TO_KEY[m[1]];
+        const period = Number(m[2]);
+
+        if (period < 1 || period > PERIODS.length)  continue;
+        if (!byDay.has(dayKey))                     byDay.set(dayKey, new Set());
+
+        byDay.get(dayKey).add(period);
+    }
+
+    const result = [];
+
+    for (const [day, periodSet] of byDay) {
+        const sorted    = [...periodSet].sort((a, b) => a - b);
+        let start       = sorted[0];
+        let prev        = sorted[0];
+
+        for (let i = 1; i <= sorted.length; i++) {
+            if (i < sorted.length && sorted[i] === prev + 1) prev = sorted[i];
+            else {
+                result.push({day, period: start, span: prev - start + 1});
+                if (i < sorted.length) start = prev = sorted[i];
+            }
+        }
+    }
+
+    return result;
+}
+
+function timeToMinutes(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+}
+
+async function initTimetableCourses() {
+    if (!document.getElementById('timetableBody')) return;
+
+    try {
+        const courseMap     = await fetchCoursesByCodes(TIMETABLE_COURSES);
+        const scheduled     = [];
+        const extras        = [];
+
+        for (const entry of TIMETABLE_COURSES) {
+            const targetYear    = entry.year ?? TIMETABLE_YEAR;
+            const row           = lookupCourseRow(courseMap, entry.id, targetYear);
+            const category      = entry.category    || inferCourseCategory(row);
+            const year          = row?.course_year ?? targetYear;
+            const title_ja      = row?.title_ja     || entry.id;
+            const title_en      = row?.title_en     || "";
+            const slots         = parseTimetableSlots(row?.day_period);
+
+            if (slots.length) {
+                for (const slot of slots) {
+                    const startP    = PERIODS[slot.period - 1];
+                    const endP      = PERIODS[Math.min(slot.period - 1 + slot.span - 1, PERIODS.length - 1)];
+
+                    scheduled.push({
+                        id          : entry.id,
+                        year, title_ja, title_en,
+                        room        : entry.room || "",
+                        category,
+                        day         : slot.day,
+                        period      : slot.period,
+                        span        : slot.span,
+                        attStart    : timeToMinutes(startP.start),
+                        attEnd      : timeToMinutes(endP.end)
+                    });
+                }
+            } else extras.push({id: entry.id, year, title_ja, title_en, category});
+        }
+
+        COURSES         = scheduled;
+        EXTRA_COURSES   = extras;
+
+        renderDesktopTimetable  ();
+        renderMobileTimetable   ();
+        renderExtraCourses      ();
+        updateAttendance        ();
+    } catch (err) {console.error("Failed to build timetable from clean.db:", err)}
+}
 
 function getFileIconClass(filename) {
     const ext = filename.split('.').pop().toLowerCase();
@@ -284,7 +378,7 @@ function renderDesktopTimetable() {
                 const borderClass = idx < DAYS.length - 1   ? 'border-r border-slate-200 dark:border-slate-700' : '';
 
                 return `
-                    <th class="p-2 whitespace-nowrap ${borderClass} font-bold bg-slate-50 dark:bg-slate-900 text-[16px]">
+                    <th class="p-2 w-36 whitespace-nowrap ${borderClass} font-bold bg-slate-50 dark:bg-slate-900 text-[16px]">
                         <span id="date-th-${idx}" class="px-2 py-1 rounded-md ${activeClass}" data-translate="${day.labelKey}">
                             ${TRANSLATIONS[currentLang][day.labelKey]}
                         </span>
@@ -315,12 +409,12 @@ function renderDesktopTimetable() {
                 const catStyle          = CATEGORIES[course.category]?.cardClasses || '';
 
                 return `
-                    <td class="${borderClass} p-1 relative h-20" ${span > 1 ? `rowspan="${span}"` : ''}>
-                        <div class="course-card h-full w-full whitespace-nowrap ${catStyle} ${borderWeight} rounded-lg p-1 shadow-xs flex flex-col items-center justify-center text-center text-xs space-y-1">
-                            <a href="${BASE_URL}${course.id}" target="_blank" rel="noopener noreferrer" class="text-slate-700 dark:text-slate-200 font-bold text-[12px] hover:underline leading-tight">
-                                ${course.title}
+                    <td class="${borderClass} p-1 relative h-20 w-36 max-w-[10rem]" ${span > 1 ? `rowspan="${span}"` : ''}>
+                        <div class="course-card h-full w-full ${catStyle} ${borderWeight} rounded-lg p-1.5 shadow-xs flex flex-col items-center justify-center text-center text-xs space-y-1">
+                            <a href="${esc(getSyllabusEntryUrl(course.id, course.year))}" class="text-slate-700 dark:text-slate-200 font-bold text-[12px] hover:underline leading-tight break-words line-clamp-3">
+                                ${esc(getCourseTitle(course))}
                             </a>
-                            <div class="font-semibold text-slate-700 dark:text-slate-200">${course.room}</div>
+                            ${course.room ? `<div class="font-semibold text-slate-700 dark:text-slate-200">${esc(course.room)}</div>` : ''}
                             ${attendanceWidgetHTML(course, false)}
                         </div>
                     </td>
@@ -382,10 +476,10 @@ function renderMobileTimetable() {
                     <div>${endPeriod.end}</div>
                 </div>
                 <div class="col-start-2 row-start-1 row-span-2 min-w-0 flex flex-col justify-center space-y-1">
-                    <a href="${BASE_URL}${c.id}" target="_blank" rel="noopener noreferrer" class="font-bold text-xs text-slate-800 dark:text-slate-100 hover:underline leading-tight truncate">
-                        ${c.title}
+                    <a href="${esc(getSyllabusEntryUrl(c.id, c.year))}" class="font-bold text-xs text-slate-800 dark:text-slate-100 hover:underline leading-tight line-clamp-2">
+                        ${esc(getCourseTitle(c))}
                     </a>
-                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-tight truncate">${c.room}</div>
+                    ${c.room ? `<div class="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-tight truncate">${esc(c.room)}</div>` : ''}
                 </div>
                 ${attendanceWidgetHTML(c, true)}
             </div>
@@ -401,11 +495,11 @@ function renderExtraCourses() {
         const catStyle = CATEGORIES[c.category]?.cardClasses || '';
 
         return `
-            <div class="${catStyle} border rounded-lg p-2 shadow-xs flex flex-col items-center justify-center text-center text-xs space-y-1">
-                <a href="${BASE_URL}${c.id}" target="_blank" rel="noopener noreferrer" class="text-slate-700 dark:text-slate-200 font-bold text-[12px] hover:underline leading-tight">
-                    ${c.title}
+            <div class="${catStyle} border rounded-lg p-2 shadow-xs flex flex-col items-center justify-center text-center text-xs space-y-1 max-w-[14rem]">
+                <a href="${esc(getSyllabusEntryUrl(c.id, c.year))}" class="text-slate-700 dark:text-slate-200 font-bold text-[12px] hover:underline leading-tight break-words">
+                    ${esc(getCourseTitle(c))}
                 </a>
-                <div class="font-semibold text-slate-700 dark:text-slate-200">${c.id}</div>
+                <div class="font-semibold text-slate-700 dark:text-slate-200">${esc(c.id)}</div>
             </div>
         `;
     }).join('');
@@ -470,6 +564,7 @@ function toggleLang() {
     applyTranslations       ();
     renderDesktopTimetable  ();
     renderMobileTimetable   ();
+    renderExtraCourses      ();
     updateAttendance        ();
     document.dispatchEvent  (new CustomEvent('langchange', {detail: {lang: currentLang}}));
 }
@@ -480,6 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMobileTimetable   ();
     renderExtraCourses      ();
     updateAttendance        ();
+    initTimetableCourses    ();
     setInterval             (updateAttendance, 1000);
 
     document.getElementById('langToggle')       ?.addEventListener  ('click',   toggleLang);
